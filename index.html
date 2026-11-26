@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HANA Master Admin Panel</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Login Screen -->
+  <div id="loginOverlay">
+    <div class="login-box">
+      <h2 style="margin-top:0; color:#fff;">❖ <span style="color:#ec4899;">HANA</span> ADMIN</h2>
+      <p style="color:#64748b; font-size:13px; margin-bottom:20px;">Master Admin Login</p>
+      <input type="text" id="adminUser" placeholder="Admin ID">
+      <input type="password" id="adminPass" placeholder="Password">
+      <button class="btn btn-pink" onclick="checkLogin()" style="width:100%; padding:11px; font-size:14px;">Login</button>
+      <p id="loginErr" style="color:#ef4444; font-size:12px; margin-top:10px; display:none;">Invalid Admin ID or Password!</p>
+    </div>
+  </div>
+
+  <!-- Left Vertical Sidebar -->
+  <div class="sidebar" id="sidebar">
+    <div class="brand">
+      <div>❖ <span>HANA</span></div>
+      <button class="hamburger" onclick="toggleSidebar()" style="font-size:14px; padding:3px 8px;">✕</button>
+    </div>
+
+    <div class="menu-label">Dashboard</div>
+    <div class="menu-item active" onclick="openSection('users', 'all', this)">📊 Dashboard / Users</div>
+
+    <div class="menu-label">User Management</div>
+    <div class="menu-item" onclick="openSection('users', 'Real', this)">👤 Real Users</div>
+    <div class="menu-item" onclick="openSection('users', 'Fake', this)">🤖 Fake / Bot Users</div>
+    <div class="menu-item" onclick="openSection('users', 'Banned', this)">🚫 Banned IDs</div>
+    <div class="menu-item" onclick="openSection('users', 'Blacklist', this)">⛔ Blacklist IDs</div>
+    <div class="menu-item" onclick="openSection('generic', 'CoinSeller', this)">💰 Coin Seller</div>
+
+    <div class="menu-label">Financial Management</div>
+    <div class="menu-item" onclick="openSection('plans', '', this)">💎 Coin Plans</div>
+    <div class="menu-item" onclick="openSection('generic', 'PlanHistory', this)">🕒 Plan History</div>
+    <div class="menu-item" onclick="openSection('generic', 'UserRedeem', this)">💸 User Redeem</div>
+    <div class="menu-item" onclick="openSection('generic', 'Currency', this)">💲 Currency</div>
+
+    <div class="menu-label">Gaming</div>
+    <div class="menu-item" onclick="openSection('generic', 'Game', this)">🎮 Game</div>
+    <div class="menu-item" onclick="openSection('generic', 'GameHistory', this)">#️⃣ Game History</div>
+
+    <div class="menu-label">Engagement</div>
+    <div class="menu-item" onclick="openSection('gifts', '', this)">🎁 Gift & Category</div>
+    <div class="menu-item" onclick="openSection('engagement', 'Reaction', this)">😊 Reaction</div>
+    <div class="menu-item" onclick="openSection('engagement', 'QuickMsg', this)">💬 Suggested Message</div>
+
+    <div class="menu-label">Content Management</div>
+    <div class="menu-item" onclick="openSection('banners', '', this)">🖼️ Banner</div>
+    <div class="menu-item" onclick="openSection('engagement', 'Broadcast', this)">📡 Broadcast</div>
+    <div class="menu-item" onclick="openSection('themes', '', this)">🎨 Room Theme</div>
+    <div class="menu-item" onclick="openSection('generic', 'Song', this)">🎵 Song</div>
+    <div class="menu-item" onclick="openSection('generic', 'Hashtag', this)">#️⃣ Hashtag</div>
+    <div class="menu-item" onclick="openSection('generic', 'Post', this)">📝 Post</div>
+    <div class="menu-item" onclick="openSection('generic', 'Video', this)">🎬 Video</div>
+
+    <div class="menu-label">Store & Features</div>
+    <div class="menu-item" onclick="openSection('store', 'EntryEffect', this)">🚗 Entry Effect</div>
+    <div class="menu-item" onclick="openSection('store', 'AvatarFrame', this)">⭕ Avatar Frame</div>
+
+    <div class="menu-label">Moderation & Level</div>
+    <div class="menu-item" onclick="openSection('generic', 'ReportedUser', this)">🚩 Reported User</div>
+    <div class="menu-item" onclick="openSection('generic', 'ComplainRequest', this)">❓ Complain Request</div>
+    <div class="menu-item" onclick="openSection('generic', 'Level', this)">📶 Level Management</div>
+
+    <div class="menu-label">Marketing & Role</div>
+    <div class="menu-item" onclick="openSection('generic', 'GoogleAd', this)">📢 Google Ad</div>
+    <div class="menu-item" onclick="openSection('generic', 'Language', this)">🌐 Language</div>
+    <div class="menu-item" onclick="openSection('generic', 'AccessRoles', this)">🛡️ Access Roles</div>
+    <div class="menu-item" onclick="openSection('generic', 'Staff', this)">👥 Staff</div>
+
+    <div class="menu-label">System</div>
+    <div class="menu-item" onclick="openSection('settings', '', this)">⚙️ Setting & Password</div>
+    <div class="menu-item" onclick="logoutAdmin()" style="color:#ef4444;">🚪 Logout</div>
+  </div>
+
+  <!-- Top Bar with 3-Line Menu Button -->
+  <div class="topbar" id="topbar">
+    <div style="display:flex; align-items:center; gap:12px;">
+      <button class="hamburger" onclick="toggleSidebar()">☰</button>
+      <b id="pageTitle" style="font-size:15px;">User Management</b>
+    </div>
+    <span style="font-size:12px; color:#ec4899; font-weight:bold;">HANA LIVE PANEL</span>
+  </div>
+  <!-- Main Workspace -->
+  <div class="main" id="main">
+    <div class="stats-grid">
+      <div class="stat-card"><div><h3 id="statTotal">0</h3><p>Total User</p></div><span>👥</span></div>
+      <div class="stat-card"><div><h3 id="statMale">0</h3><p>Male</p></div><span>♂️</span></div>
+      <div class="stat-card"><div><h3 id="statFemale">0</h3><p>Female</p></div><span>♀️</span></div>
+      <div class="stat-card"><div><h3 id="statActive">0</h3><p>Total Active User</p></div><span>🟢</span></div>
+    </div>
+
+    <!-- 1. USERS -->
+    <div id="users" class="section active panel-box">
+      <div class="toolbar">
+        <input type="text" id="userSearch" placeholder="Search Name, ID..." onkeyup="renderUsers()">
+        <select id="filterGender" onchange="renderUsers()">
+          <option value="">Gender: All</option><option value="Male">Male</option><option value="Female">Female</option>
+        </select>
+        <select id="filterStatus" onchange="renderUsers()">
+          <option value="">Status: All</option><option value="Active">Active</option><option value="Banned">Banned</option><option value="Blacklist">Blacklist</option>
+        </select>
+        <select id="sortCoins" onchange="renderUsers()">
+          <option value="">Sort Coins</option><option value="desc">High to Low</option><option value="asc">Low to High</option>
+        </select>
+        <button class="btn btn-pink" onclick="addNewUserPrompt()">+ Add User</button>
+      </div>
+      <table>
+        <thead><tr><th>Image</th><th>Name & Info</th><th>Unique ID</th><th>Gender</th><th>Coins</th><th>Level</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="userTableBody"></tbody>
+      </table>
+    </div>
+
+    <!-- 2. GIFTS -->
+    <div id="gifts" class="section panel-box">
+      <h3>🎁 Gift & Category Management</h3>
+      <div class="toolbar">
+        <select id="gCat"><option>Classic</option><option>Luxury</option><option>Lucky</option><option>VIP</option></select>
+        <input type="text" id="gName" placeholder="Gift Name">
+        <input type="number" id="gPrice" placeholder="Coin Value">
+        <input type="text" id="gIcon" placeholder="Icon Image URL">
+        <input type="text" id="gSvga" placeholder="SVGA / JSON URL">
+        <button class="btn btn-pink" onclick="saveGift()">+ Add Gift</button>
+      </div>
+      <table>
+        <thead><tr><th>Icon</th><th>Category</th><th>Name</th><th>Coins</th><th>Action</th></tr></thead>
+        <tbody id="giftTableBody"></tbody>
+      </table>
+    </div>
+
+    <!-- 3. THEMES -->
+    <div id="themes" class="section panel-box">
+      <h3>🎨 Room Themes & Wallpapers</h3>
+      <div class="toolbar">
+        <input type="text" id="tName" placeholder="Theme Name">
+        <input type="text" id="tImg" placeholder="Wallpaper Image URL">
+        <input type="number" id="tPrice" placeholder="Coin Price">
+        <button class="btn btn-pink" onclick="saveTheme()">+ Add Theme</button>
+      </div>
+      <table>
+        <thead><tr><th>Preview</th><th>Name</th><th>Price</th><th>Action</th></tr></thead>
+        <tbody id="themeTableBody"></tbody>
+      </table>
+    </div>
+
+    <!-- 4. BANNERS -->
+    <div id="banners" class="section panel-box">
+      <h3>🖼️ Home Banners</h3>
+      <div class="toolbar">
+        <input type="text" id="bTitle" placeholder="Banner Title">
+        <input type="text" id="bImg" placeholder="Banner Image URL">
+        <input type="text" id="bLink" placeholder="Action Link">
+        <button class="btn btn-pink" onclick="saveBanner()">+ Add Banner</button>
+      </div>
+      <table>
+        <thead><tr><th>Banner</th><th>Title</th><th>Link</th><th>Action</th></tr></thead>
+        <tbody id="bannerTableBody"></tbody>
+      </table>
+    </div>
+
+    <!-- 5. STORE -->
+    <div id="store" class="section panel-box">
+      <h3 id="storeHeading">🚗 Store Management</h3>
+      <div class="toolbar">
+        <select id="sType"><option value="EntryEffect">Entry Effect</option><option value="AvatarFrame">Avatar Frame</option></select>
+        <input type="text" id="sName" placeholder="Item Name">
+        <input type="text" id="sImg" placeholder="Preview Image URL">
+        <input type="text" id="sSvga" placeholder="SVGA URL">
+        <input type="number" id="sPrice" placeholder="Coins">
+        <button class="btn btn-pink" onclick="saveStore()">+ Add Item</button>
+      </div>
+      <table>
+        <thead><tr><th>Preview</th><th>Type</th><th>Name</th><th>Coins</th><th>Action</th></tr></thead>
+        <tbody id="storeTableBody"></tbody>
+      </table>
+    </div>
+
+    <!-- 6. ENGAGEMENT -->
+    <div id="engagement" class="section panel-box">
+      <h3 id="engHeading">😊 Engagement & Broadcast</h3>
+      <div class="toolbar">
+        <select id="eType"><option value="Broadcast">Broadcast</option><option value="Reaction">Reaction</option><option value="QuickMsg">Suggested Message</option></select>
+        <input type="text" id="eContent" placeholder="Enter Text or Emoji URL" style="flex:1;">
+        <button class="btn btn-pink" onclick="saveEngagement()">+ Add</button>
+      </div>
+      <table>
+        <thead><tr><th>Type</th><th>Content</th><th>Action</th></tr></thead>
+        <tbody id="engTableBody"></tbody>
+      </table>
+    </div>
+
+    <!-- 7. PLANS -->
+    <div id="plans" class="section panel-box">
+      <h3>💎 Coin Plans</h3>
+      <div class="toolbar">
+        <input type="number" id="pCoins" placeholder="Coins">
+        <input type="number" id="pPrice" placeholder="Price INR">
+        <input type="number" id="pBonus" placeholder="Bonus Coins">
+        <button class="btn btn-pink" onclick="savePlan()">+ Add Plan</button>
+      </div>
+      <table>
+        <thead><tr><th>Coins</th><th>Price</th><th>Bonus</th><th>Action</th></tr></thead>
+        <tbody id="planTableBody"></tbody>
+      </table>
+    </div>
+
+    <!-- 8. GENERIC MODULES -->
+    <div id="generic" class="section panel-box">
+      <h3 id="genHeading">Module Manager</h3>
+      <div class="toolbar">
+        <input type="text" id="genTitle" placeholder="Title / Name / ID">
+        <input type="text" id="genValue" placeholder="Details / URL / Amount" style="flex:1;">
+        <button class="btn btn-pink" onclick="saveGeneric()">+ Add Record</button>
+      </div>
+      <table>
+        <thead><tr><th>ID</th><th>Category</th><th>Title / Name</th><th>Details / Value</th><th>Action</th></tr></thead>
+        <tbody id="genTableBody"></tbody>
+      </table>
+    </div>
+
+    <!-- 9. SETTINGS -->
+    <div id="settings" class="section panel-box">
+      <h3>⚙️ System & Admin Login Credentials</h3>
+      <p style="font-size:12px; color:#94a3b8;">Login ID badalne ke liye Key: <b>AdminUser</b> aur Password badalne ke liye Key: <b>AdminPass</b> save karein.</p>
+      <div class="toolbar">
+        <input type="text" id="setKey" placeholder="Key (AdminUser / AdminPass)">
+        <input type="text" id="setVal" placeholder="New Value">
+        <button class="btn btn-primary" onclick="saveSetting()">Save Setting</button>
+      </div>
+      <table>
+        <thead><tr><th>Key</th><th>Value</th><th>Action</th></tr></thead>
+        <tbody id="setTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
