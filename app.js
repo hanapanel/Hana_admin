@@ -1,4 +1,4 @@
-const API_URL = "YAHAN_APNA_GOOGLE_APPS_SCRIPT_URL_PASTE_KAREIN";
+const API_URL = "https://script.google.com/macros/s/AKfycbx-0BWOjRUf4j0hpBVUuU1LQ9Yv5LEkHkOu9n_jARaXQBpEUS96F9ZfC1nloAOaAwM7GQ/exec";
 
 const DEFAULT_USER = "hana_master";
 const DEFAULT_PASS = "HanaAdmin@9988";
