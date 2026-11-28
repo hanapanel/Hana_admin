@@ -8,97 +8,132 @@
 </head>
 <body>
 
-  <!-- Login Screen -->
+  <!-- LOGIN -->
   <div id="loginOverlay">
     <div class="login-box">
-      <h2 style="margin-top:0; color:#fff;">❖ <span style="color:#ec4899;">HANA</span> ADMIN</h2>
-      <p style="color:#64748b; font-size:13px; margin-bottom:20px;">Master Admin Login</p>
+      <h2>❖ <span>HANA</span> ADMIN</h2>
+      <p style="color:#7a8f88; font-size:13px; margin-bottom:20px;">Master Admin Login</p>
       <input type="text" id="adminUser" placeholder="Admin ID">
       <input type="password" id="adminPass" placeholder="Password">
-      <button class="btn btn-pink" onclick="checkLogin()" style="width:100%; padding:11px; font-size:14px;">Login</button>
-      <p id="loginErr" style="color:#ef4444; font-size:12px; margin-top:10px; display:none;">Invalid Admin ID or Password!</p>
+      <button class="btn btn-primary" onclick="checkLogin()" style="width:100%; padding:12px; font-size:14px;">Login</button>
+      <p id="loginErr" style="color:#FF3B3B; font-size:12px; margin-top:10px; display:none;">Invalid Admin ID or Password!</p>
     </div>
   </div>
 
-  <!-- Left Vertical Sidebar -->
+  <!-- SIDEBAR -->
   <div class="sidebar" id="sidebar">
     <div class="brand">
       <div>❖ <span>HANA</span></div>
       <button class="hamburger" onclick="toggleSidebar()" style="font-size:14px; padding:3px 8px;">✕</button>
     </div>
 
-    <div class="menu-label">Dashboard</div>
+    <div class="menu-label">Command Center</div>
     <div class="menu-item active" onclick="openSection('users', 'all', this)">📊 Dashboard / Users</div>
 
-    <div class="menu-label">User Management</div>
+    <div class="menu-label">User Control</div>
     <div class="menu-item" onclick="openSection('users', 'Real', this)">👤 Real Users</div>
-    <div class="menu-item" onclick="openSection('users', 'Fake', this)">🤖 Fake / Bot Users</div>
+    <div class="menu-item" onclick="openSection('users', 'Fake', this)">🤖 Bot Users</div>
     <div class="menu-item" onclick="openSection('users', 'Banned', this)">🚫 Banned IDs</div>
-    <div class="menu-item" onclick="openSection('users', 'Blacklist', this)">⛔ Blacklist IDs</div>
-    <div class="menu-item" onclick="openSection('generic', 'CoinSeller', this)">💰 Coin Seller</div>
+    <div class="menu-item" onclick="openSection('users', 'Blacklist', this)">⛔ Blacklist</div>
 
-    <div class="menu-label">Financial Management</div>
+    <div class="menu-label">Economy & Sellers</div>
     <div class="menu-item" onclick="openSection('plans', '', this)">💎 Coin Plans</div>
     <div class="menu-item" onclick="openSection('generic', 'PlanHistory', this)">🕒 Plan History</div>
     <div class="menu-item" onclick="openSection('generic', 'UserRedeem', this)">💸 User Redeem</div>
-    <div class="menu-item" onclick="openSection('generic', 'Currency', this)">💲 Currency</div>
+    <div class="menu-item" onclick="openSection('generic', 'CoinSeller', this)">💰 Coin Sellers</div>
 
-    <div class="menu-label">Gaming</div>
-    <div class="menu-item" onclick="openSection('generic', 'Game', this)">🎮 Game</div>
-    <div class="menu-item" onclick="openSection('generic', 'GameHistory', this)">#️⃣ Game History</div>
-
-    <div class="menu-label">Engagement</div>
-    <div class="menu-item" onclick="openSection('gifts', '', this)">🎁 Gift & Category</div>
-    <div class="menu-item" onclick="openSection('engagement', 'Reaction', this)">😊 Reaction</div>
-    <div class="menu-item" onclick="openSection('engagement', 'QuickMsg', this)">💬 Suggested Message</div>
-
-    <div class="menu-label">Content Management</div>
-    <div class="menu-item" onclick="openSection('banners', '', this)">🖼️ Banner</div>
+    <div class="menu-label">6-Tab Gifts & Social</div>
+    <div class="menu-item" onclick="openSection('gifts', '', this)">🎁 Gifts Manager</div>
+    <div class="menu-item" onclick="openSection('engagement', 'Reaction', this)">😊 Reactions</div>
+    <div class="menu-item" onclick="openSection('engagement', 'QuickMsg', this)">💬 Quick Messages</div>
     <div class="menu-item" onclick="openSection('engagement', 'Broadcast', this)">📡 Broadcast</div>
-    <div class="menu-item" onclick="openSection('themes', '', this)">🎨 Room Theme</div>
-    <div class="menu-item" onclick="openSection('generic', 'Song', this)">🎵 Song</div>
-    <div class="menu-item" onclick="openSection('generic', 'Hashtag', this)">#️⃣ Hashtag</div>
-    <div class="menu-item" onclick="openSection('generic', 'Post', this)">📝 Post</div>
-    <div class="menu-item" onclick="openSection('generic', 'Video', this)">🎬 Video</div>
 
-    <div class="menu-label">Store & Features</div>
-    <div class="menu-item" onclick="openSection('store', 'EntryEffect', this)">🚗 Entry Effect</div>
-    <div class="menu-item" onclick="openSection('store', 'AvatarFrame', this)">⭕ Avatar Frame</div>
+    <div class="menu-label">3D Themes & Banners</div>
+    <div class="menu-item" onclick="openSection('banners', '', this)">🖼️ Home Banners</div>
+    <div class="menu-item" onclick="openSection('themes', '', this)">🎨 3D Room Themes</div>
+    <div class="menu-item" onclick="openSection('generic', 'Song', this)">🎵 Songs</div>
+    <div class="menu-item" onclick="openSection('generic', 'Hashtag', this)">#️⃣ Hashtags</div>
+    <div class="menu-item" onclick="openSection('generic', 'Post', this)">📝 Posts</div>
 
-    <div class="menu-label">Moderation & Level</div>
-    <div class="menu-item" onclick="openSection('generic', 'ReportedUser', this)">🚩 Reported User</div>
-    <div class="menu-item" onclick="openSection('generic', 'ComplainRequest', this)">❓ Complain Request</div>
-    <div class="menu-item" onclick="openSection('generic', 'Level', this)">📶 Level Management</div>
+    <div class="menu-label">SVIP & Wardrobe</div>
+    <div class="menu-item" onclick="openSection('store', 'EntryEffect', this)">🚗 Entry Effects</div>
+    <div class="menu-item" onclick="openSection('store', 'AvatarFrame', this)">⭕ Avatar Frames</div>
+    <div class="menu-item" onclick="openSection('store', 'ChatBubble', this)">💬 Chat Bubbles</div>
+    <div class="menu-item" onclick="openSection('store', 'HonorBadge', this)">🏅 Honor Badges</div>
 
-    <div class="menu-label">Marketing & Role</div>
-    <div class="menu-item" onclick="openSection('generic', 'GoogleAd', this)">📢 Google Ad</div>
-    <div class="menu-item" onclick="openSection('generic', 'Language', this)">🌐 Language</div>
-    <div class="menu-item" onclick="openSection('generic', 'AccessRoles', this)">🛡️ Access Roles</div>
-    <div class="menu-item" onclick="openSection('generic', 'Staff', this)">👥 Staff</div>
-
-    <div class="menu-label">System</div>
-    <div class="menu-item" onclick="openSection('settings', '', this)">⚙️ Setting & Password</div>
-    <div class="menu-item" onclick="logoutAdmin()" style="color:#ef4444;">🚪 Logout</div>
+    <div class="menu-label">Games & System</div>
+    <div class="menu-item" onclick="openSection('generic', 'Game', this)">🎮 Games</div>
+    <div class="menu-item" onclick="openSection('generic', 'ReportedUser', this)">🚩 Reports</div>
+    <div class="menu-item" onclick="openSection('generic', 'Level', this)">📶 Levels</div>
+    <div class="menu-item" onclick="openSection('settings', '', this)">⚙️ Settings</div>
+    <div class="menu-item" onclick="logoutAdmin()" style="color:#FF3B3B;">🚪 Logout</div>
   </div>
 
-  <!-- Top Bar with 3-Line Menu Button -->
+  <!-- TOPBAR -->
   <div class="topbar" id="topbar">
     <div style="display:flex; align-items:center; gap:12px;">
       <button class="hamburger" onclick="toggleSidebar()">☰</button>
-      <b id="pageTitle" style="font-size:15px;">User Management</b>
+      <b id="pageTitle" style="font-size:14px; letter-spacing:0.5px;">Dashboard / Users</b>
     </div>
-    <span style="font-size:12px; color:#ec4899; font-weight:bold;">HANA LIVE PANEL</span>
+    <div style="display:flex; align-items:center; gap:10px;">
+      <button class="sync-btn" onclick="refreshAll()">↻ Sync</button>
+      <span class="live-pill"><span class="live-dot"></span>HANA LIVE</span>
+    </div>
   </div>
-  <!-- Main Workspace -->
+
+  <!-- MAIN -->
   <div class="main" id="main">
     <div class="stats-grid">
-      <div class="stat-card"><div><h3 id="statTotal">0</h3><p>Total User</p></div><span>👥</span></div>
+      <div class="stat-card"><div><h3 id="statTotal">0</h3><p>Total Users</p></div><span>👥</span></div>
       <div class="stat-card"><div><h3 id="statMale">0</h3><p>Male</p></div><span>♂️</span></div>
       <div class="stat-card"><div><h3 id="statFemale">0</h3><p>Female</p></div><span>♀️</span></div>
-      <div class="stat-card"><div><h3 id="statActive">0</h3><p>Total Active User</p></div><span>🟢</span></div>
+      <div class="stat-card"><div><h3 id="statActive">0</h3><p>Active Online</p></div><span>🟢</span></div>
     </div>
 
-    <!-- 1. USERS -->
+    <!-- INSPECTOR -->
+    <div class="inspector-card">
+      <h3 style="margin-top:0; color:#fff;">🔍 Instant User ID Inspector & Moderation Console</h3>
+      <div class="toolbar" style="margin-bottom:16px;">
+        <input type="text" id="inspectSearch" placeholder="Enter User ID (1000120) or Name" style="flex:1; min-width:200px;">
+        <button class="btn btn-primary" onclick="searchInspector()">🔍 Search ID</button>
+      </div>
+
+      <div id="inspectorCard" style="display:none;">
+        <div class="inspector-header">
+          <img id="insDp" class="inspector-dp" src="" alt="DP">
+          <div style="flex:1;">
+            <h2 class="inspector-name" id="insName">—</h2>
+            <div class="inspector-meta">
+              <span class="pill pill-id" id="insId">ID: —</span>
+              <span class="pill pill-active" id="insStatus">Active</span>
+              <span class="pill pill-svip" id="insSvip">SVIP 0</span>
+              <span class="pill pill-id" id="insGender">Male</span>
+              <span class="pill pill-id" id="insWealth">Wealth Lv.1</span>
+              <span class="pill pill-id" id="insCharm">Charm Lv.1</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="balance-row">
+          <div class="balance-box"><div class="lbl">🪙 Gold Coins</div><div class="val" id="insGold">0</div></div>
+          <div class="balance-box"><div class="lbl">💎 Diamonds</div><div class="val" id="insDiamond">0</div></div>
+          <div class="balance-box"><div class="lbl">🌱 Silver Beans</div><div class="val" id="insBeans">0</div></div>
+        </div>
+
+        <div class="action-grid">
+          <button class="btn btn-emerald" onclick="insAddCoins()">➕ Add Coins</button>
+          <button class="btn btn-emerald" onclick="insDiamonds()">💎 ± Diamonds</button>
+          <button class="btn btn-emerald" onclick="insBeans()">🌱 ± Beans</button>
+          <button class="btn btn-emerald" onclick="insResetDP()">🔄 Reset DP</button>
+          <button class="btn btn-emerald" onclick="insEditName()">✏️ Edit Name</button>
+          <button class="btn btn-primary" onclick="insSetSvip()">👑 Set SVIP</button>
+          <button class="btn btn-warn" onclick="insToggleBan()">🚫 Ban / Unban</button>
+          <button class="btn btn-danger" onclick="insToggleBlacklist()">⛔ Blacklist</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- USERS -->
     <div id="users" class="section active panel-box">
       <div class="toolbar">
         <input type="text" id="userSearch" placeholder="Search Name, ID..." onkeyup="renderUsers()">
@@ -109,87 +144,123 @@
           <option value="">Status: All</option><option value="Active">Active</option><option value="Banned">Banned</option><option value="Blacklist">Blacklist</option>
         </select>
         <select id="sortCoins" onchange="renderUsers()">
-          <option value="">Sort Coins</option><option value="desc">High to Low</option><option value="asc">Low to High</option>
+          <option value="">Sort Coins</option><option value="desc">High → Low</option><option value="asc">Low → High</option>
         </select>
-        <button class="btn btn-pink" onclick="addNewUserPrompt()">+ Add User</button>
+        <button class="btn btn-primary" onclick="addNewUserPrompt()">+ Add User</button>
       </div>
       <table>
-        <thead><tr><th>Image</th><th>Name & Info</th><th>Unique ID</th><th>Gender</th><th>Coins</th><th>Level</th><th>Status</th><th>Actions</th></tr></thead>
+        <thead><tr><th>Image</th><th>Name</th><th>Unique ID</th><th>Gender</th><th>Coins</th><th>Level</th><th>Status</th><th>Actions</th></tr></thead>
         <tbody id="userTableBody"></tbody>
       </table>
     </div>
 
-    <!-- 2. GIFTS -->
+    <!-- GIFTS -->
     <div id="gifts" class="section panel-box">
-      <h3>🎁 Gift & Category Management</h3>
+      <h3>🎁 6-Tab Gifts Manager</h3>
       <div class="toolbar">
-        <select id="gCat"><option>Classic</option><option>Luxury</option><option>Lucky</option><option>VIP</option></select>
+        <select id="gCat">
+          <option>Gift</option><option>Lucky</option><option>CP</option>
+          <option>SVIP</option><option>Country</option><option>Customize</option>
+        </select>
         <input type="text" id="gName" placeholder="Gift Name">
         <input type="number" id="gPrice" placeholder="Coin Value">
-        <input type="text" id="gIcon" placeholder="Icon Image URL">
-        <input type="text" id="gSvga" placeholder="SVGA / JSON URL">
-        <button class="btn btn-pink" onclick="saveGift()">+ Add Gift</button>
+        <select id="gTag">
+          <option value="">Tag: None</option><option># Lucky</option>
+          <option>+ CP</option><option>V1</option><option>V2</option>
+          <option>V3</option><option>V4</option><option>V5</option><option>V6</option>
+        </select>
+        <input type="text" id="gIcon" placeholder="Icon URL">
+        <label class="file-input-label">📁 Choose Gift Icon<input type="file" id="gFile" accept="image/*"></label>
+        <div class="img-preview img-preview-wrap preview-icon" id="gPreview">Preview</div>
+        <input type="text" id="gSvga" placeholder="SVGA / Effect Key">
+        <button class="btn btn-primary" onclick="saveGift()">+ Add Gift</button>
       </div>
       <table>
-        <thead><tr><th>Icon</th><th>Category</th><th>Name</th><th>Coins</th><th>Action</th></tr></thead>
+        <thead><tr><th>Icon</th><th>Tab</th><th>Name</th><th>Coins</th><th>Effect</th><th>Action</th></tr></thead>
         <tbody id="giftTableBody"></tbody>
       </table>
     </div>
 
-    <!-- 3. THEMES -->
+    <!-- THEMES -->
     <div id="themes" class="section panel-box">
-      <h3>🎨 Room Themes & Wallpapers</h3>
+      <h3>🎨 3D & Room Themes</h3>
       <div class="toolbar">
+        <select id="tSub">
+          <option>RoomWallpaper</option><option>Supporters</option><option>Charm</option>
+          <option>Room</option><option>FamilyHonor</option><option>CPStar</option>
+        </select>
         <input type="text" id="tName" placeholder="Theme Name">
-        <input type="text" id="tImg" placeholder="Wallpaper Image URL">
-        <input type="number" id="tPrice" placeholder="Coin Price">
-        <button class="btn btn-pink" onclick="saveTheme()">+ Add Theme</button>
+        <input type="number" id="tPrice" placeholder="Coin Price (0=Free)">
+        <input type="text" id="tImg" placeholder="Theme Image URL">
+        <label class="file-input-label">📁 Choose Theme Image<input type="file" id="tFile" accept="image/*"></label>
+        <div class="img-preview preview-theme" id="tPreview">Preview</div>
+        <button class="btn btn-primary" onclick="saveTheme()">+ Add Theme</button>
       </div>
       <table>
-        <thead><tr><th>Preview</th><th>Name</th><th>Price</th><th>Action</th></tr></thead>
+        <thead><tr><th>Preview</th><th>Type</th><th>Name</th><th>Price</th><th>Action</th></tr></thead>
         <tbody id="themeTableBody"></tbody>
       </table>
     </div>
 
-    <!-- 4. BANNERS -->
+    <!-- BANNERS -->
     <div id="banners" class="section panel-box">
       <h3>🖼️ Home Banners</h3>
       <div class="toolbar">
         <input type="text" id="bTitle" placeholder="Banner Title">
+        <select id="bLink">
+          <option value="home">Home</option><option value="svip">SVIP</option>
+          <option value="coin_chest">Coin Chest</option><option value="cp_star">CP Star</option>
+          <option value="family">Family</option>
+        </select>
         <input type="text" id="bImg" placeholder="Banner Image URL">
-        <input type="text" id="bLink" placeholder="Action Link">
-        <button class="btn btn-pink" onclick="saveBanner()">+ Add Banner</button>
+        <label class="file-input-label">📁 Choose Banner Image<input type="file" id="bFile" accept="image/*"></label>
+        <div class="img-preview preview-banner" id="bPreview">Preview</div>
+        <button class="btn btn-primary" onclick="saveBanner()">+ Add Banner</button>
       </div>
       <table>
-        <thead><tr><th>Banner</th><th>Title</th><th>Link</th><th>Action</th></tr></thead>
+        <thead><tr><th>Banner</th><th>Title</th><th>Target</th><th>Action</th></tr></thead>
         <tbody id="bannerTableBody"></tbody>
       </table>
     </div>
 
-    <!-- 5. STORE -->
+    <!-- STORE -->
     <div id="store" class="section panel-box">
-      <h3 id="storeHeading">🚗 Store Management</h3>
+      <h3>🚗 SVIP & Wardrobe Store</h3>
       <div class="toolbar">
-        <select id="sType"><option value="EntryEffect">Entry Effect</option><option value="AvatarFrame">Avatar Frame</option></select>
+        <select id="sType">
+          <option value="EntryEffect">Entry Effect</option>
+          <option value="AvatarFrame">Avatar Frame</option>
+          <option value="ChatBubble">Chat Bubble</option>
+          <option value="MicWave">Mic Wave</option>
+          <option value="RoomEffect">Room Effect</option>
+          <option value="HonorBadge">Honor Badge</option>
+        </select>
         <input type="text" id="sName" placeholder="Item Name">
-        <input type="text" id="sImg" placeholder="Preview Image URL">
-        <input type="text" id="sSvga" placeholder="SVGA URL">
-        <input type="number" id="sPrice" placeholder="Coins">
-        <button class="btn btn-pink" onclick="saveStore()">+ Add Item</button>
+        <input type="number" id="sPrice" placeholder="Coin Price">
+        <input type="number" id="sDuration" placeholder="Duration (Days)">
+        <input type="text" id="sImg" placeholder="Asset Image URL">
+        <label class="file-input-label">📁 Choose Asset<input type="file" id="sFile" accept="image/*"></label>
+        <div class="img-preview img-preview-wrap preview-icon" id="sPreview">Preview</div>
+        <button class="btn btn-primary" onclick="saveStore()">+ Add Item</button>
       </div>
       <table>
-        <thead><tr><th>Preview</th><th>Type</th><th>Name</th><th>Coins</th><th>Action</th></tr></thead>
+        <thead><tr><th>Preview</th><th>Type</th><th>Name</th><th>Coins</th><th>Duration</th><th>Action</th></tr></thead>
         <tbody id="storeTableBody"></tbody>
       </table>
     </div>
 
-    <!-- 6. ENGAGEMENT -->
+    <!-- ENGAGEMENT -->
     <div id="engagement" class="section panel-box">
-      <h3 id="engHeading">😊 Engagement & Broadcast</h3>
+      <h3>📡 Engagement & Broadcast</h3>
       <div class="toolbar">
-        <select id="eType"><option value="Broadcast">Broadcast</option><option value="Reaction">Reaction</option><option value="QuickMsg">Suggested Message</option></select>
+        <select id="eType">
+          <option value="Broadcast">Broadcast (Messages→Hana)</option>
+          <option value="RoomAnnouncement">Room Announcement</option>
+          <option value="Reaction">Reaction</option>
+          <option value="QuickMsg">Suggested Message</option>
+        </select>
         <input type="text" id="eContent" placeholder="Enter Text or Emoji URL" style="flex:1;">
-        <button class="btn btn-pink" onclick="saveEngagement()">+ Add</button>
+        <button class="btn btn-primary" onclick="saveEngagement()">+ Add</button>
       </div>
       <table>
         <thead><tr><th>Type</th><th>Content</th><th>Action</th></tr></thead>
@@ -197,14 +268,14 @@
       </table>
     </div>
 
-    <!-- 7. PLANS -->
+    <!-- PLANS -->
     <div id="plans" class="section panel-box">
-      <h3>💎 Coin Plans</h3>
+      <h3>💎 Coin Recharge Plans</h3>
       <div class="toolbar">
         <input type="number" id="pCoins" placeholder="Coins">
         <input type="number" id="pPrice" placeholder="Price INR">
         <input type="number" id="pBonus" placeholder="Bonus Coins">
-        <button class="btn btn-pink" onclick="savePlan()">+ Add Plan</button>
+        <button class="btn btn-primary" onclick="savePlan()">+ Add Plan</button>
       </div>
       <table>
         <thead><tr><th>Coins</th><th>Price</th><th>Bonus</th><th>Action</th></tr></thead>
@@ -212,26 +283,30 @@
       </table>
     </div>
 
-    <!-- 8. GENERIC MODULES -->
+    <!-- GENERIC -->
     <div id="generic" class="section panel-box">
       <h3 id="genHeading">Module Manager</h3>
       <div class="toolbar">
         <input type="text" id="genTitle" placeholder="Title / Name / ID">
         <input type="text" id="genValue" placeholder="Details / URL / Amount" style="flex:1;">
-        <button class="btn btn-pink" onclick="saveGeneric()">+ Add Record</button>
+        <button class="btn btn-primary" onclick="saveGeneric()">+ Add Record</button>
       </div>
       <table>
-        <thead><tr><th>ID</th><th>Category</th><th>Title / Name</th><th>Details / Value</th><th>Action</th></tr></thead>
+        <thead><tr><th>ID</th><th>Category</th><th>Title</th><th>Details</th><th>Action</th></tr></thead>
         <tbody id="genTableBody"></tbody>
       </table>
     </div>
 
-    <!-- 9. SETTINGS -->
+    <!-- SETTINGS -->
     <div id="settings" class="section panel-box">
-      <h3>⚙️ System & Admin Login Credentials</h3>
-      <p style="font-size:12px; color:#94a3b8;">Login ID badalne ke liye Key: <b>AdminUser</b> aur Password badalne ke liye Key: <b>AdminPass</b> save karein.</p>
+      <h3>⚙️ System & Admin Settings</h3>
+      <p style="font-size:12px; color:#7a8f88;">
+        Login ID badalne ke liye Key: <b style="color:#00F59B;">AdminUser</b>,
+        Password ke liye Key: <b style="color:#00F59B;">AdminPass</b>,
+        Last UID ke liye Key: <b style="color:#00F59B;">last_uid</b>.
+      </p>
       <div class="toolbar">
-        <input type="text" id="setKey" placeholder="Key (AdminUser / AdminPass)">
+        <input type="text" id="setKey" placeholder="Key (AdminUser / AdminPass / last_uid)">
         <input type="text" id="setVal" placeholder="New Value">
         <button class="btn btn-primary" onclick="saveSetting()">Save Setting</button>
       </div>
@@ -240,6 +315,7 @@
         <tbody id="setTableBody"></tbody>
       </table>
     </div>
+
   </div>
 
   <script src="app.js"></script>

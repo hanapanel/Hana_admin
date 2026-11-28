@@ -3,24 +3,106 @@ const API_URL = "https://script.google.com/macros/s/AKfycbwUrL-5C1qRK90pleKR1PbS
 let DB = { users: [], modules: [], logs: [], settings: {} };
 let currentUserFilter = "all";
 let currentGenericCat = "CoinSeller";
+let inspectedUser = null;
 
 /* =========================================================
-   API HELPER
+   API HELPER — auto POST when payload > 1800 chars
    ========================================================= */
 async function api(action, params = {}) {
-  const qs = new URLSearchParams({ action, ...params }).toString();
+  const payload = { action, ...params };
+  const qs = new URLSearchParams(payload).toString();
+
+  if (qs.length > 1800) {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: qs
+    });
+    return await res.json();
+  }
   const res = await fetch(`${API_URL}?${qs}`);
   return await res.json();
 }
 
 /* =========================================================
-   LOGIN / LOGOUT & SIDEBAR
+   IMAGE COMPRESSOR (Canvas -> webp/jpeg under 44k chars)
+   ========================================================= */
+function compressImage(file, maxWidth, targetRatio, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        let w = img.width, h = img.height;
+        if (w > maxWidth) { h = Math.round(h * (maxWidth / w)); w = maxWidth; }
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+
+        let q = quality;
+        let data = canvas.toDataURL("image/webp", q);
+        if (!data.startsWith("data:image/webp")) data = canvas.toDataURL("image/jpeg", q);
+
+        // step down until < 44000 chars
+        while (data.length > 44000 && q > 0.3) {
+          q -= 0.08;
+          data = canvas.toDataURL("image/webp", q);
+          if (!data.startsWith("data:image/webp")) data = canvas.toDataURL("image/jpeg", q);
+        }
+        resolve(data);
+      };
+      img.onerror = reject;
+      img.src = ev.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+/* Generic attach handler: file input -> compress -> fill URL field + preview */
+function attachImagePicker(fileInputId, urlInputId, previewId, maxWidth) {
+  const fi = document.getElementById(fileInputId);
+  const ui = document.getElementById(urlInputId);
+  const pv = document.getElementById(previewId);
+  if (!fi) return;
+
+  // preview on URL change
+  if (ui && pv) {
+    ui.addEventListener("input", () => {
+      const v = ui.value.trim();
+      if (v) { pv.style.backgroundImage = `url('${v}')`; pv.textContent = ""; }
+      else { pv.style.backgroundImage = ""; pv.textContent = "Preview"; }
+    });
+  }
+
+  fi.addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const data = await compressImage(file, maxWidth, null, 0.82);
+      if (ui) ui.value = data;
+      if (pv) { pv.style.backgroundImage = `url('${data}')`; pv.textContent = ""; }
+    } catch (err) {
+      alert("Image compress failed: " + err.message);
+    }
+  });
+}
+
+/* =========================================================
+   LOGIN / SIDEBAR
    ========================================================= */
 window.addEventListener("DOMContentLoaded", () => {
   if (localStorage.getItem("hana_admin_logged") === "1") {
     document.getElementById("loginOverlay").style.display = "none";
     loadAllData();
   }
+  // wire all image pickers after DOM ready
+  attachImagePicker("bFile", "bImg", "bPreview", 850);
+  attachImagePicker("tFile", "tImg", "tPreview", 480);
+  attachImagePicker("gFile", "gIcon", "gPreview", 220);
+  attachImagePicker("sFile", "sImg", "sPreview", 220);
+  attachImagePicker("csFile", "csImg", "csPreview", 220);
 });
 
 async function checkLogin() {
@@ -28,7 +110,6 @@ async function checkLogin() {
   const p = document.getElementById("adminPass").value.trim();
   const errEl = document.getElementById("loginErr");
   errEl.style.display = "none";
-
   try {
     const res = await api("adminLogin", { adminUser: u, adminPass: p });
     if (res.status === "success") {
@@ -50,6 +131,9 @@ function logoutAdmin() {
 
 function toggleSidebar() {
   document.getElementById("sidebar").classList.toggle("open");
+  document.getElementById("sidebar").classList.toggle("closed");
+  document.getElementById("topbar").classList.toggle("full");
+  document.getElementById("main").classList.toggle("full");
 }
 
 function openSection(secId, filter, el) {
@@ -93,7 +177,7 @@ function openSection(secId, filter, el) {
 }
 
 /* =========================================================
-   LOAD FULL DASHBOARD DATA
+   LOAD DATA
    ========================================================= */
 async function loadAllData() {
   try {
@@ -107,9 +191,7 @@ async function loadAllData() {
       document.getElementById("statFemale").textContent = dash.counts.female || 0;
       document.getElementById("statActive").textContent = dash.counts.active || 0;
     }
-    if (setRes.status === "success") {
-      DB.settings = setRes.settings || {};
-    }
+    if (setRes.status === "success") DB.settings = setRes.settings || {};
     renderUsers();
     renderGifts();
     renderThemes();
@@ -124,8 +206,13 @@ async function loadAllData() {
   }
 }
 
+function refreshAll() {
+  loadAllData();
+  alert("Data synced from server ✅");
+}
+
 /* =========================================================
-   1. USERS MANAGEMENT (LIVE 1000120+ IDs)
+   USERS TABLE
    ========================================================= */
 function renderUsers() {
   const q = (document.getElementById("userSearch").value || "").toLowerCase();
@@ -150,20 +237,20 @@ function renderUsers() {
   const tb = document.getElementById("userTableBody");
   tb.innerHTML = list.map(u => `
     <tr>
-      <td><img src="${u.image || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(u.name)}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;"></td>
-      <td><b>${u.name}</b><br><small style="color:#94a3b8;">${u.userType || 'Real'}</small></td>
+      <td><img src="${u.image || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(u.name)}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid rgba(0,245,155,0.5);"></td>
+      <td><b>${u.name}</b><br><small style="color:#7a8f88;">${u.userType || 'Real'}</small></td>
       <td><b>${u.uid}</b></td>
       <td>${u.gender || 'Male'}</td>
       <td>🪙 ${Number(u.coins || 0).toLocaleString()}</td>
       <td>Lv.${u.level || 1}</td>
-      <td><span style="color:${u.status === 'Active' ? '#10b981' : '#ef4444'};font-weight:bold;">${u.status}</span></td>
+      <td><span style="color:${u.status === 'Active' ? '#00F59B' : '#FF3B3B'};font-weight:bold;">${u.status}</span></td>
       <td>
-        <button class="btn btn-primary" onclick="adjustUserCoins('${u.uid}')">±Coins</button>
-        <button class="btn" style="background:#f59e0b;color:#fff;" onclick="toggleUserStatus('${u.uid}', '${u.status}')">${u.status === 'Active' ? 'Ban' : 'Unban'}</button>
-        <button class="btn" style="background:#ef4444;color:#fff;" onclick="removeUser('${u.uid}')">Del</button>
+        <button class="btn btn-emerald" onclick="inspectUser('${u.uid}')">🔍 Inspect</button>
+        <button class="btn btn-warn" onclick="toggleUserStatus('${u.uid}', '${u.status}')">${u.status === 'Active' ? 'Ban' : 'Unban'}</button>
+        <button class="btn btn-danger" onclick="removeUser('${u.uid}')">Del</button>
       </td>
     </tr>
-  `).join("") || `<tr><td colspan="8" style="text-align:center;color:#94a3b8;">No users found</td></tr>`;
+  `).join("") || `<tr><td colspan="8" style="text-align:center;color:#7a8f88;">No users found</td></tr>`;
 }
 
 async function addNewUserPrompt() {
@@ -172,20 +259,11 @@ async function addNewUserPrompt() {
   const gender = prompt("Gender (Male / Female):", "Male") || "Male";
   const coins = prompt("Starting Coins:", "5000") || "5000";
   const userType = prompt("Type (Real / Bot / Seller):", "Real") || "Real";
-
   const res = await api("addUser", { name, gender, coins, userType, status: "Active" });
   if (res.status === "success") {
     alert("User Created! Live ID: " + res.user.uid);
     loadAllData();
   }
-}
-
-async function adjustUserCoins(uid) {
-  const amt = prompt("Add/Deduct Coins (e.g. 5000 or -1000):");
-  if (!amt || isNaN(Number(amt))) return;
-  const res = await api("updateCoins", { uid, amount: amt });
-  if (res.status === "success") loadAllData();
-  else alert(res.message || "Error updating coins");
 }
 
 async function toggleUserStatus(uid, currentStatus) {
@@ -201,15 +279,117 @@ async function removeUser(uid) {
 }
 
 /* =========================================================
-   2. GIFTS, THEMES, BANNERS, STORE, ENGAGEMENT, PLANS, GENERIC
+   INSTANT USER INSPECTOR
+   ========================================================= */
+function searchInspector() {
+  const q = document.getElementById("inspectSearch").value.trim();
+  if (!q) return alert("Enter User ID or Name");
+  let u = DB.users.find(x => String(x.uid) === q);
+  if (!u) u = DB.users.find(x => String(x.name).toLowerCase() === q.toLowerCase());
+  if (!u) return alert("User not found");
+  inspectUser(u.uid);
+}
+
+function inspectUser(uid) {
+  const u = DB.users.find(x => String(x.uid) === String(uid));
+  if (!u) return alert("User not found");
+  inspectedUser = u;
+
+  const card = document.getElementById("inspectorCard");
+  card.style.display = "block";
+
+  const img = u.image || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(u.name);
+  document.getElementById("insDp").src = img;
+  document.getElementById("insName").textContent = u.name;
+  document.getElementById("insId").textContent = "ID: " + u.uid;
+
+  const statusEl = document.getElementById("insStatus");
+  statusEl.textContent = u.status || "Active";
+  statusEl.className = "pill " + (u.status === "Banned" ? "pill-banned" : u.status === "Blacklist" ? "pill-black" : "pill-active");
+
+  document.getElementById("insSvip").textContent = "SVIP " + (u.svip || 0);
+  document.getElementById("insGender").textContent = u.gender || "Male";
+  document.getElementById("insWealth").textContent = "Wealth Lv." + (u.wealthLevel || u.level || 1);
+  document.getElementById("insCharm").textContent = "Charm Lv." + (u.charmLevel || 1);
+
+  document.getElementById("insGold").textContent = "🪙 " + Number(u.coins || 0).toLocaleString();
+  document.getElementById("insDiamond").textContent = "💎 " + Number(u.diamonds || 0).toLocaleString();
+  document.getElementById("insBeans").textContent = "🌱 " + Number(u.beans || 0).toLocaleString();
+
+  card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+async function insAddCoins() {
+  if (!inspectedUser) return;
+  const amt = prompt("Add/Deduct Gold Coins (e.g. 5000 or -1000):");
+  if (!amt || isNaN(Number(amt))) return;
+  await api("updateCoins", { uid: inspectedUser.uid, amount: amt });
+  loadAllData(); setTimeout(() => inspectUser(inspectedUser.uid), 500);
+}
+
+async function insDiamonds() {
+  if (!inspectedUser) return;
+  const amt = prompt("Add/Deduct Diamonds (e.g. 100 or -50):");
+  if (!amt || isNaN(Number(amt))) return;
+  await api("saveSetting", { key: "diamonds_" + inspectedUser.uid, value: amt });
+  alert("Diamond update sent (configure backend action 'updateDiamonds' if needed)");
+}
+
+async function insBeans() {
+  if (!inspectedUser) return;
+  const amt = prompt("Add/Deduct Silver Beans (S):");
+  if (!amt || isNaN(Number(amt))) return;
+  await api("saveSetting", { key: "beans_" + inspectedUser.uid, value: amt });
+  alert("Beans update sent (configure backend action 'updateBeans' if needed)");
+}
+
+async function insResetDP() {
+  if (!inspectedUser) return;
+  if (!confirm("Reset DP to default avatar?")) return;
+  await api("saveSetting", { key: "image_" + inspectedUser.uid, value: "" });
+  alert("DP reset requested");
+}
+
+async function insEditName() {
+  if (!inspectedUser) return;
+  const newName = prompt("Enter new name:", "User_" + inspectedUser.uid);
+  if (!newName) return;
+  await api("saveSetting", { key: "name_" + inspectedUser.uid, value: newName });
+  alert("Name update requested");
+}
+
+async function insSetSvip() {
+  if (!inspectedUser) return;
+  const tier = prompt("Set SVIP Tier (0-9):", "1");
+  if (tier === null || isNaN(Number(tier))) return;
+  await api("saveSetting", { key: "svip_" + inspectedUser.uid, value: tier });
+  alert("SVIP tier set to " + tier);
+}
+
+async function insToggleBan() {
+  if (!inspectedUser) return;
+  const next = inspectedUser.status === "Active" ? "Banned" : "Active";
+  await api("updateUserStatus", { uid: inspectedUser.uid, status: next });
+  loadAllData(); setTimeout(() => inspectUser(inspectedUser.uid), 500);
+}
+
+async function insToggleBlacklist() {
+  if (!inspectedUser) return;
+  const next = inspectedUser.status === "Blacklist" ? "Active" : "Blacklist";
+  await api("updateUserStatus", { uid: inspectedUser.uid, status: next });
+  loadAllData(); setTimeout(() => inspectUser(inspectedUser.uid), 500);
+}
+/* =========================================================
+   GIFTS
    ========================================================= */
 function renderGifts() {
   const list = DB.modules.filter(m => m.category === "Gift");
   document.getElementById("giftTableBody").innerHTML = list.map(m => `
     <tr>
-      <td><img src="${m.mediaUrl}" style="width:34px;height:34px;object-fit:contain;"></td>
-      <td>${m.subCategory}</td><td><b>${m.title}</b></td><td>🪙 ${m.price}</td>
-      <td><button class="btn" style="background:#ef4444;color:#fff;" onclick="delModule('${m.id}')">Delete</button></td>
+      <td><img src="${m.mediaUrl}" style="width:34px;height:34px;object-fit:contain;border-radius:6px;"></td>
+      <td>${m.subCategory || '-'}</td><td><b>${m.title}</b></td>
+      <td>🪙 ${m.price}</td><td>${m.details || '-'}</td>
+      <td><button class="btn btn-danger" onclick="delModule('${m.id}')">Delete</button></td>
     </tr>`).join("");
 }
 
@@ -225,19 +405,24 @@ async function saveGift() {
   loadAllData();
 }
 
+/* =========================================================
+   THEMES
+   ========================================================= */
 function renderThemes() {
   const list = DB.modules.filter(m => m.category === "Theme");
   document.getElementById("themeTableBody").innerHTML = list.map(m => `
     <tr>
-      <td><img src="${m.mediaUrl}" style="width:48px;height:32px;object-fit:cover;border-radius:4px;"></td>
+      <td><img src="${m.mediaUrl}" style="width:48px;height:64px;object-fit:cover;border-radius:6px;"></td>
+      <td>${m.subCategory || '-'}</td>
       <td><b>${m.title}</b></td><td>🪙 ${m.price}</td>
-      <td><button class="btn" style="background:#ef4444;color:#fff;" onclick="delModule('${m.id}')">Delete</button></td>
+      <td><button class="btn btn-danger" onclick="delModule('${m.id}')">Delete</button></td>
     </tr>`).join("");
 }
 
 async function saveTheme() {
   await api("addModule", {
     category: "Theme",
+    subCategory: document.getElementById("tSub").value,
     title: document.getElementById("tName").value,
     mediaUrl: document.getElementById("tImg").value,
     price: document.getElementById("tPrice").value
@@ -245,13 +430,16 @@ async function saveTheme() {
   loadAllData();
 }
 
+/* =========================================================
+   BANNERS
+   ========================================================= */
 function renderBanners() {
   const list = DB.modules.filter(m => m.category === "Banner");
   document.getElementById("bannerTableBody").innerHTML = list.map(m => `
     <tr>
-      <td><img src="${m.mediaUrl}" style="width:64px;height:32px;object-fit:cover;border-radius:4px;"></td>
+      <td><img src="${m.mediaUrl}" style="width:80px;height:32px;object-fit:cover;border-radius:6px;"></td>
       <td><b>${m.title}</b></td><td>${m.details}</td>
-      <td><button class="btn" style="background:#ef4444;color:#fff;" onclick="delModule('${m.id}')">Delete</button></td>
+      <td><button class="btn btn-danger" onclick="delModule('${m.id}')">Delete</button></td>
     </tr>`).join("");
 }
 
@@ -265,13 +453,17 @@ async function saveBanner() {
   loadAllData();
 }
 
+/* =========================================================
+   STORE (SVIP & Wardrobe)
+   ========================================================= */
 function renderStore() {
   const list = DB.modules.filter(m => m.category === "Store");
   document.getElementById("storeTableBody").innerHTML = list.map(m => `
     <tr>
-      <td><img src="${m.mediaUrl}" style="width:36px;height:36px;object-fit:contain;"></td>
+      <td><img src="${m.mediaUrl}" style="width:36px;height:36px;object-fit:contain;border-radius:6px;"></td>
       <td>${m.subCategory}</td><td><b>${m.title}</b></td><td>🪙 ${m.price}</td>
-      <td><button class="btn" style="background:#ef4444;color:#fff;" onclick="delModule('${m.id}')">Delete</button></td>
+      <td>${m.details || '-'}</td>
+      <td><button class="btn btn-danger" onclick="delModule('${m.id}')">Delete</button></td>
     </tr>`).join("");
 }
 
@@ -281,18 +473,36 @@ async function saveStore() {
     subCategory: document.getElementById("sType").value,
     title: document.getElementById("sName").value,
     mediaUrl: document.getElementById("sImg").value,
-    details: document.getElementById("sSvga").value,
+    details: document.getElementById("sDuration").value,
     price: document.getElementById("sPrice").value
   });
   loadAllData();
 }
 
+/* =========================================================
+   COIN SELLERS
+   ========================================================= */
+async function saveSeller() {
+  await api("addModule", {
+    category: "CoinSeller",
+    title: document.getElementById("csName").value,
+    subCategory: document.getElementById("csSid").value,
+    mediaUrl: document.getElementById("csImg").value,
+    details: document.getElementById("csCountry").value + " | " + document.getElementById("csWhatsapp").value,
+    price: document.getElementById("csOrders").value
+  });
+  loadAllData();
+}
+
+/* =========================================================
+   ENGAGEMENT
+   ========================================================= */
 function renderEngagement() {
   const list = DB.modules.filter(m => m.category === "Engagement");
   document.getElementById("engTableBody").innerHTML = list.map(m => `
     <tr>
       <td>${m.subCategory}</td><td>${m.title}</td>
-      <td><button class="btn" style="background:#ef4444;color:#fff;" onclick="delModule('${m.id}')">Delete</button></td>
+      <td><button class="btn btn-danger" onclick="delModule('${m.id}')">Delete</button></td>
     </tr>`).join("");
 }
 
@@ -305,12 +515,15 @@ async function saveEngagement() {
   loadAllData();
 }
 
+/* =========================================================
+   PLANS
+   ========================================================= */
 function renderPlans() {
   const list = DB.modules.filter(m => m.category === "CoinPlan");
   document.getElementById("planTableBody").innerHTML = list.map(m => `
     <tr>
-      <td>🪙 ${m.title}</td><td>₹ ${m.price}</td><td>+${m.bonus}</td>
-      <td><button class="btn" style="background:#ef4444;color:#fff;" onclick="delModule('${m.id}')">Delete</button></td>
+      <td>🪙 ${m.title}</td><td>₹ ${m.price}</td><td>+${m.bonus || 0}</td>
+      <td><button class="btn btn-danger" onclick="delModule('${m.id}')">Delete</button></td>
     </tr>`).join("");
 }
 
@@ -324,13 +537,16 @@ async function savePlan() {
   loadAllData();
 }
 
+/* =========================================================
+   GENERIC
+   ========================================================= */
 function renderGeneric() {
   const list = DB.modules.filter(m => m.category === currentGenericCat);
   document.getElementById("genTableBody").innerHTML = list.map(m => `
     <tr>
       <td>${m.id}</td><td>${m.category}</td><td><b>${m.title}</b></td><td>${m.details}</td>
-      <td><button class="btn" style="background:#ef4444;color:#fff;" onclick="delModule('${m.id}')">Delete</button></td>
-    </tr>`).join("") || `<tr><td colspan="5" style="text-align:center;color:#94a3b8;">No records yet</td></tr>`;
+      <td><button class="btn btn-danger" onclick="delModule('${m.id}')">Delete</button></td>
+    </tr>`).join("") || `<tr><td colspan="5" style="text-align:center;color:#7a8f88;">No records yet</td></tr>`;
 }
 
 async function saveGeneric() {
@@ -349,14 +565,14 @@ async function delModule(id) {
 }
 
 /* =========================================================
-   3. SETTINGS (AdminUser, AdminPass, last_uid)
+   SETTINGS
    ========================================================= */
 function renderSettings() {
   const entries = Object.entries(DB.settings || {});
   document.getElementById("setTableBody").innerHTML = entries.map(([k, v]) => `
     <tr>
-      <td><b>${k}</b></td><td>${v}</td>
-      <td><button class="btn btn-primary" onclick="document.getElementById('setKey').value='${k}';document.getElementById('setVal').value='${v}';">Edit</button></td>
+      <td><b>${k}</b></td><td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${v}</td>
+      <td><button class="btn btn-emerald" onclick="document.getElementById('setKey').value='${k}';document.getElementById('setVal').value='${String(v).replace(/'/g,'')}';">Edit</button></td>
     </tr>`).join("");
 }
 
