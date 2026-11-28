@@ -1,4 +1,4 @@
-const API_URL = "https://script.google.com/macros/library/d/1rDdEeVF_LyfMYnvE5N_GQGUVBNyXQf4s3pa6TCoJUKKRPv-l6-nZUuQG/4";
+const API_URL = "https://script.google.com/macros/s/AKfycbxuqa0JiCIHvyApYfjLawb2_XLL87URx8rQXNmfE3dFEybZJx7BkOdeJNjnXDRgPfy6Qw/exec";
 
 let DB = { users: [], modules: [], logs: [], settings: {} };
 let currentUserFilter = "all";
