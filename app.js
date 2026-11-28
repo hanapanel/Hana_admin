@@ -1,190 +1,370 @@
-const API_URL = "https://script.google.com/macros/s/AKfycbx-0BWOjRUf4j0hpBVUuU1LQ9Yv5LEkHkOu9n_jARaXQBpEUS96F9ZfC1nloAOaAwM7GQ/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbwUrL-5C1qRK90pleKR1PbS4yIFQzDCTJ1OkDePiabyOdvg51T0bplFAQjLtWcIgEpm/exec";
 
-const DEFAULT_USER = "hana_master";
-const DEFAULT_PASS = "HanaAdmin@9988";
-
-let DB = { users: [], gifts: [], themes: [], banners: [], store: [], engagement: [], plans: [], settings: [] };
+let DB = { users: [], modules: [], logs: [], settings: {} };
 let currentUserFilter = "all";
-let currentGenericCat = "";
+let currentGenericCat = "CoinSeller";
 
-function toggleSidebar() {
-  const sb = document.getElementById("sidebar");
-  const tb = document.getElementById("topbar");
-  const mn = document.getElementById("main");
-  if (window.innerWidth <= 768) {
-    sb.classList.toggle("open");
-  } else {
-    sb.classList.toggle("closed");
-    tb.classList.toggle("full");
-    mn.classList.toggle("full");
-  }
+/* =========================================================
+   API HELPER
+   ========================================================= */
+async function api(action, params = {}) {
+  const qs = new URLSearchParams({ action, ...params }).toString();
+  const res = await fetch(`${API_URL}?${qs}`);
+  return await res.json();
 }
 
-function openSection(secId, subFilter, el) {
-  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-  document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
-  document.getElementById(secId).classList.add('active');
-  if (el) {
-    el.classList.add('active');
-    document.getElementById('pageTitle').innerText = el.innerText;
+/* =========================================================
+   LOGIN / LOGOUT & SIDEBAR
+   ========================================================= */
+window.addEventListener("DOMContentLoaded", () => {
+  if (localStorage.getItem("hana_admin_logged") === "1") {
+    document.getElementById("loginOverlay").style.display = "none";
+    loadAllData();
   }
-  if (window.innerWidth <= 768) document.getElementById("sidebar").classList.remove("open");
+});
 
-  if (secId === 'users') {
-    currentUserFilter = subFilter || 'all';
-    renderUsers();
-  } else if (secId === 'store' && subFilter) {
-    document.getElementById('sType').value = subFilter;
-  } else if (secId === 'engagement' && subFilter) {
-    document.getElementById('eType').value = subFilter;
-  } else if (secId === 'generic') {
-    currentGenericCat = subFilter;
-    document.getElementById('genHeading').innerText = subFilter + " Management";
-    renderGeneric();
-  }
-}
-
-if (localStorage.getItem("hana_master_session") === "true") {
-  document.getElementById("loginOverlay").style.display = "none";
-}
-
-function checkLogin() {
+async function checkLogin() {
   const u = document.getElementById("adminUser").value.trim();
   const p = document.getElementById("adminPass").value.trim();
-  const dbUser = DB.settings ? DB.settings.find(s => s.Key === "AdminUser") : null;
-  const dbPass = DB.settings ? DB.settings.find(s => s.Key === "AdminPass") : null;
+  const errEl = document.getElementById("loginErr");
+  errEl.style.display = "none";
 
-  const validUser = dbUser ? String(dbUser.Value) : DEFAULT_USER;
-  const validPass = dbPass ? String(dbPass.Value) : DEFAULT_PASS;
-
-  if (u === validUser && p === validPass) {
-    localStorage.setItem("hana_master_session", "true");
-    document.getElementById("loginOverlay").style.display = "none";
-  } else {
-    document.getElementById("loginErr").style.display = "block";
+  try {
+    const res = await api("adminLogin", { adminUser: u, adminPass: p });
+    if (res.status === "success") {
+      localStorage.setItem("hana_admin_logged", "1");
+      document.getElementById("loginOverlay").style.display = "none";
+      loadAllData();
+    } else {
+      errEl.style.display = "block";
+    }
+  } catch (e) {
+    alert("API Connection Error: " + e.message);
   }
 }
 
 function logoutAdmin() {
-  localStorage.removeItem("hana_master_session");
+  localStorage.removeItem("hana_admin_logged");
   location.reload();
 }
 
-async function syncDB() {
-  try {
-    const res = await fetch(API_URL);
-    DB = await res.json();
-    updateStats();
-    renderAll();
-  } catch (e) { console.log("Syncing..."); }
+function toggleSidebar() {
+  document.getElementById("sidebar").classList.toggle("open");
 }
 
-async function apiPost(payload) {
-  await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
-  syncDB();
-}
+function openSection(secId, filter, el) {
+  document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+  document.getElementById(secId).classList.add("active");
 
-function updateStats() {
-  document.getElementById('statTotal').innerText = DB.users.length;
-  document.getElementById('statMale').innerText = DB.users.filter(u => u.Gender === 'Male').length;
-  document.getElementById('statFemale').innerText = DB.users.filter(u => u.Gender === 'Female').length;
-  document.getElementById('statActive').innerText = DB.users.filter(u => u.Status === 'Active').length;
-}
-function renderUsers() {
-  let list = [...DB.users];
-  const q = document.getElementById('userSearch').value.toLowerCase();
-  const g = document.getElementById('filterGender').value;
-  const st = document.getElementById('filterStatus').value;
-  const s = document.getElementById('sortCoins').value;
+  document.querySelectorAll(".menu-item").forEach(m => m.classList.remove("active"));
+  if (el) {
+    el.classList.add("active");
+    document.getElementById("pageTitle").textContent = el.textContent.trim();
+  }
 
-  if (currentUserFilter === 'Real' || currentUserFilter === 'Fake') list = list.filter(u => u.UserType === currentUserFilter);
-  if (currentUserFilter === 'Banned') list = list.filter(u => u.Status === 'Banned');
-  if (currentUserFilter === 'Blacklist') list = list.filter(u => u.Status === 'Blacklist');
+  if (secId === "users") {
+    currentUserFilter = filter || "all";
+    renderUsers();
+  } else if (secId === "gifts") {
+    renderGifts();
+  } else if (secId === "themes") {
+    renderThemes();
+  } else if (secId === "banners") {
+    renderBanners();
+  } else if (secId === "store") {
+    if (filter) document.getElementById("sType").value = filter;
+    renderStore();
+  } else if (secId === "engagement") {
+    if (filter) document.getElementById("eType").value = filter;
+    renderEngagement();
+  } else if (secId === "plans") {
+    renderPlans();
+  } else if (secId === "generic") {
+    currentGenericCat = filter || "CoinSeller";
+    document.getElementById("genHeading").textContent = currentGenericCat + " Manager";
+    renderGeneric();
+  } else if (secId === "settings") {
+    renderSettings();
+  }
 
-  if (q) list = list.filter(u => String(u.Name).toLowerCase().includes(q) || String(u.UserID).includes(q));
-  if (g) list = list.filter(u => u.Gender === g);
-  if (st) list = list.filter(u => u.Status === st);
-  if (s === 'asc') list.sort((a,b) => Number(a.Coins) - Number(b.Coins));
-  if (s === 'desc') list.sort((a,b) => Number(b.Coins) - Number(a.Coins));
-
-  document.getElementById('userTableBody').innerHTML = list.map(u => {
-    let badgeClass = u.Status === 'Active' ? 'badge-active' : (u.Status === 'Banned' ? 'badge-banned' : 'badge-black');
-    return `
-    <tr>
-      <td><img src="${u.Avatar || 'https://placeholder.com'}" class="thumb"></td>
-      <td><b>${u.Name}</b><br><small style="color:#64748b">${u.UserType}</small></td>
-      <td>${u.UserID}</td>
-      <td>${u.Gender}</td>
-      <td>🪙 ${u.Coins}</td>
-      <td>Lv.${u.Level}</td>
-      <td><span class="badge ${badgeClass}">${u.Status}</span></td>
-      <td style="white-space:nowrap;">
-        <button class="btn btn-primary" onclick="viewUserInfo('${u.UserID}')">Info</button>
-        <button class="btn btn-warn" onclick="editUser('${u.UserID}')">Edit/Ban</button>
-        <button class="btn btn-danger" onclick="delRow('Users','${u.UserID}')">Del</button>
-      </td>
-    </tr>`;
-  }).join('');
-}
-
-function viewUserInfo(id) {
-  const u = DB.users.find(x => String(x.UserID) === String(id));
-  alert(`=== HANA USER FULL INFO ===\nName: ${u.Name}\nUnique ID: ${u.UserID}\nType: ${u.UserType}\nGender: ${u.Gender}\nCoins: ${u.Coins}\nDiamonds: ${u.Diamonds || 0}\nVIP Level: ${u.Level}\nAccount Status: ${u.Status}`);
-}
-
-function editUser(id) {
-  const u = DB.users.find(x => String(x.UserID) === String(id));
-  const newCoins = prompt("Update Coins:", u.Coins);
-  const newStatus = prompt("Account Status (Active / Banned / Blacklist):", u.Status);
-  const newLevel = prompt("VIP Level:", u.Level);
-  if (newCoins !== null) {
-    apiPost({ action: "update", sheet: "Users", id: id, row: [u.UserID, u.Name, u.Avatar, u.Gender, u.UserType, newCoins, u.Diamonds || 0, newLevel || u.Level, newStatus || u.Status] });
+  if (window.innerWidth < 768) {
+    document.getElementById("sidebar").classList.remove("open");
   }
 }
 
-function addNewUserPrompt() {
-  const id = Math.floor(1000000 + Math.random() * 9000000);
-  const name = prompt("User Name:");
-  const gender = prompt("Gender (Male / Female):", "Female");
-  const type = prompt("User Type (Real / Fake):", "Real");
-  const coins = prompt("Coins:", "1000");
-  if (name) apiPost({ action: "add", sheet: "Users", row: [id, name, "https://placeholder.com", gender, type, coins, 0, 1, "Active"] });
+/* =========================================================
+   LOAD FULL DASHBOARD DATA
+   ========================================================= */
+async function loadAllData() {
+  try {
+    const [dash, setRes] = await Promise.all([api("getDashboard"), api("getSettings")]);
+    if (dash.status === "success") {
+      DB.users = dash.users || [];
+      DB.modules = dash.modules || [];
+      DB.logs = dash.logs || [];
+      document.getElementById("statTotal").textContent = dash.counts.totalUsers || 0;
+      document.getElementById("statMale").textContent = dash.counts.male || 0;
+      document.getElementById("statFemale").textContent = dash.counts.female || 0;
+      document.getElementById("statActive").textContent = dash.counts.active || 0;
+    }
+    if (setRes.status === "success") {
+      DB.settings = setRes.settings || {};
+    }
+    renderUsers();
+    renderGifts();
+    renderThemes();
+    renderBanners();
+    renderStore();
+    renderEngagement();
+    renderPlans();
+    renderGeneric();
+    renderSettings();
+  } catch (e) {
+    console.error("Failed to load dashboard:", e);
+  }
 }
 
-function saveGift() {
-  apiPost({ action: "add", sheet: "Gifts", row: [Date.now(), document.getElementById('gCat').value, document.getElementById('gName').value, document.getElementById('gPrice').value, document.getElementById('gIcon').value, document.getElementById('gSvga').value] });
+/* =========================================================
+   1. USERS MANAGEMENT (LIVE 1000120+ IDs)
+   ========================================================= */
+function renderUsers() {
+  const q = (document.getElementById("userSearch").value || "").toLowerCase();
+  const g = document.getElementById("filterGender").value;
+  const st = document.getElementById("filterStatus").value;
+  const sort = document.getElementById("sortCoins").value;
+
+  let list = DB.users.filter(u => {
+    if (currentUserFilter === "Real" && u.userType !== "Real") return false;
+    if (currentUserFilter === "Fake" && u.userType !== "Bot") return false;
+    if (currentUserFilter === "Banned" && u.status !== "Banned") return false;
+    if (currentUserFilter === "Blacklist" && u.status !== "Blacklist") return false;
+    if (g && u.gender !== g) return false;
+    if (st && u.status !== st) return false;
+    if (q && !String(u.name).toLowerCase().includes(q) && !String(u.uid).includes(q)) return false;
+    return true;
+  });
+
+  if (sort === "desc") list.sort((a, b) => Number(b.coins) - Number(a.coins));
+  if (sort === "asc") list.sort((a, b) => Number(a.coins) - Number(b.coins));
+
+  const tb = document.getElementById("userTableBody");
+  tb.innerHTML = list.map(u => `
+    <tr>
+      <td><img src="${u.image || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(u.name)}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;"></td>
+      <td><b>${u.name}</b><br><small style="color:#94a3b8;">${u.userType || 'Real'}</small></td>
+      <td><b>${u.uid}</b></td>
+      <td>${u.gender || 'Male'}</td>
+      <td>🪙 ${Number(u.coins || 0).toLocaleString()}</td>
+      <td>Lv.${u.level || 1}</td>
+      <td><span style="color:${u.status === 'Active' ? '#10b981' : '#ef4444'};font-weight:bold;">${u.status}</span></td>
+      <td>
+        <button class="btn btn-primary" onclick="adjustUserCoins('${u.uid}')">±Coins</button>
+        <button class="btn" style="background:#f59e0b;color:#fff;" onclick="toggleUserStatus('${u.uid}', '${u.status}')">${u.status === 'Active' ? 'Ban' : 'Unban'}</button>
+        <button class="btn" style="background:#ef4444;color:#fff;" onclick="removeUser('${u.uid}')">Del</button>
+      </td>
+    </tr>
+  `).join("") || `<tr><td colspan="8" style="text-align:center;color:#94a3b8;">No users found</td></tr>`;
 }
-function editGift(id) {
-  const g = DB.gifts.find(x => String(x.GiftID) === String(id));
-  const p = prompt("New Coin Value:", g.CoinValue);
-  if (p !== null) apiPost({ action: "update", sheet: "Gifts", id: id, row: [g.GiftID, g.Category, g.Name, p, g.IconURL, g.SvgaURL] });
+
+async function addNewUserPrompt() {
+  const name = prompt("Enter User Name:");
+  if (!name) return;
+  const gender = prompt("Gender (Male / Female):", "Male") || "Male";
+  const coins = prompt("Starting Coins:", "5000") || "5000";
+  const userType = prompt("Type (Real / Bot / Seller):", "Real") || "Real";
+
+  const res = await api("addUser", { name, gender, coins, userType, status: "Active" });
+  if (res.status === "success") {
+    alert("User Created! Live ID: " + res.user.uid);
+    loadAllData();
+  }
 }
-function saveTheme() { apiPost({ action: "add", sheet: "Themes", row: [Date.now(), document.getElementById('tName').value, document.getElementById('tImg').value, document.getElementById('tPrice').value] }); }
-function saveBanner() { apiPost({ action: "add", sheet: "Banners", row: [Date.now(), document.getElementById('bTitle').value, document.getElementById('bImg').value, document.getElementById('bLink').value, "Active"] }); }
-function saveStore() { apiPost({ action: "add", sheet: "Store", row: [Date.now(), document.getElementById('sType').value, document.getElementById('sName').value, document.getElementById('sImg').value, document.getElementById('sSvga').value, document.getElementById('sPrice').value] }); }
-function saveEngagement() { apiPost({ action: "add", sheet: "Engagement", row: [Date.now(), document.getElementById('eType').value, document.getElementById('eContent').value] }); }
-function savePlan() { apiPost({ action: "add", sheet: "Plans", row: [Date.now(), document.getElementById('pCoins').value, document.getElementById('pPrice').value, document.getElementById('pBonus').value] }); }
-function saveGeneric() { apiPost({ action: "add", sheet: "Engagement", row: [Date.now(), currentGenericCat, document.getElementById('genTitle').value + " | " + document.getElementById('genValue').value] }); }
-function saveSetting() { apiPost({ action: "add", sheet: "Settings", row: [document.getElementById('setKey').value, document.getElementById('setVal').value] }); }
-function delRow(sheet, id) { if (confirm("Delete permanently?")) apiPost({ action: "delete", sheet: sheet, id: id }); }
+
+async function adjustUserCoins(uid) {
+  const amt = prompt("Add/Deduct Coins (e.g. 5000 or -1000):");
+  if (!amt || isNaN(Number(amt))) return;
+  const res = await api("updateCoins", { uid, amount: amt });
+  if (res.status === "success") loadAllData();
+  else alert(res.message || "Error updating coins");
+}
+
+async function toggleUserStatus(uid, currentStatus) {
+  const next = currentStatus === "Active" ? "Banned" : "Active";
+  await api("updateUserStatus", { uid, status: next });
+  loadAllData();
+}
+
+async function removeUser(uid) {
+  if (!confirm("Delete User ID " + uid + "?")) return;
+  await api("deleteUser", { uid });
+  loadAllData();
+}
+
+/* =========================================================
+   2. GIFTS, THEMES, BANNERS, STORE, ENGAGEMENT, PLANS, GENERIC
+   ========================================================= */
+function renderGifts() {
+  const list = DB.modules.filter(m => m.category === "Gift");
+  document.getElementById("giftTableBody").innerHTML = list.map(m => `
+    <tr>
+      <td><img src="${m.mediaUrl}" style="width:34px;height:34px;object-fit:contain;"></td>
+      <td>${m.subCategory}</td><td><b>${m.title}</b></td><td>🪙 ${m.price}</td>
+      <td><button class="btn" style="background:#ef4444;color:#fff;" onclick="delModule('${m.id}')">Delete</button></td>
+    </tr>`).join("");
+}
+
+async function saveGift() {
+  await api("addModule", {
+    category: "Gift",
+    subCategory: document.getElementById("gCat").value,
+    title: document.getElementById("gName").value,
+    price: document.getElementById("gPrice").value,
+    mediaUrl: document.getElementById("gIcon").value,
+    details: document.getElementById("gSvga").value
+  });
+  loadAllData();
+}
+
+function renderThemes() {
+  const list = DB.modules.filter(m => m.category === "Theme");
+  document.getElementById("themeTableBody").innerHTML = list.map(m => `
+    <tr>
+      <td><img src="${m.mediaUrl}" style="width:48px;height:32px;object-fit:cover;border-radius:4px;"></td>
+      <td><b>${m.title}</b></td><td>🪙 ${m.price}</td>
+      <td><button class="btn" style="background:#ef4444;color:#fff;" onclick="delModule('${m.id}')">Delete</button></td>
+    </tr>`).join("");
+}
+
+async function saveTheme() {
+  await api("addModule", {
+    category: "Theme",
+    title: document.getElementById("tName").value,
+    mediaUrl: document.getElementById("tImg").value,
+    price: document.getElementById("tPrice").value
+  });
+  loadAllData();
+}
+
+function renderBanners() {
+  const list = DB.modules.filter(m => m.category === "Banner");
+  document.getElementById("bannerTableBody").innerHTML = list.map(m => `
+    <tr>
+      <td><img src="${m.mediaUrl}" style="width:64px;height:32px;object-fit:cover;border-radius:4px;"></td>
+      <td><b>${m.title}</b></td><td>${m.details}</td>
+      <td><button class="btn" style="background:#ef4444;color:#fff;" onclick="delModule('${m.id}')">Delete</button></td>
+    </tr>`).join("");
+}
+
+async function saveBanner() {
+  await api("addModule", {
+    category: "Banner",
+    title: document.getElementById("bTitle").value,
+    mediaUrl: document.getElementById("bImg").value,
+    details: document.getElementById("bLink").value
+  });
+  loadAllData();
+}
+
+function renderStore() {
+  const list = DB.modules.filter(m => m.category === "Store");
+  document.getElementById("storeTableBody").innerHTML = list.map(m => `
+    <tr>
+      <td><img src="${m.mediaUrl}" style="width:36px;height:36px;object-fit:contain;"></td>
+      <td>${m.subCategory}</td><td><b>${m.title}</b></td><td>🪙 ${m.price}</td>
+      <td><button class="btn" style="background:#ef4444;color:#fff;" onclick="delModule('${m.id}')">Delete</button></td>
+    </tr>`).join("");
+}
+
+async function saveStore() {
+  await api("addModule", {
+    category: "Store",
+    subCategory: document.getElementById("sType").value,
+    title: document.getElementById("sName").value,
+    mediaUrl: document.getElementById("sImg").value,
+    details: document.getElementById("sSvga").value,
+    price: document.getElementById("sPrice").value
+  });
+  loadAllData();
+}
+
+function renderEngagement() {
+  const list = DB.modules.filter(m => m.category === "Engagement");
+  document.getElementById("engTableBody").innerHTML = list.map(m => `
+    <tr>
+      <td>${m.subCategory}</td><td>${m.title}</td>
+      <td><button class="btn" style="background:#ef4444;color:#fff;" onclick="delModule('${m.id}')">Delete</button></td>
+    </tr>`).join("");
+}
+
+async function saveEngagement() {
+  await api("addModule", {
+    category: "Engagement",
+    subCategory: document.getElementById("eType").value,
+    title: document.getElementById("eContent").value
+  });
+  loadAllData();
+}
+
+function renderPlans() {
+  const list = DB.modules.filter(m => m.category === "CoinPlan");
+  document.getElementById("planTableBody").innerHTML = list.map(m => `
+    <tr>
+      <td>🪙 ${m.title}</td><td>₹ ${m.price}</td><td>+${m.bonus}</td>
+      <td><button class="btn" style="background:#ef4444;color:#fff;" onclick="delModule('${m.id}')">Delete</button></td>
+    </tr>`).join("");
+}
+
+async function savePlan() {
+  await api("addModule", {
+    category: "CoinPlan",
+    title: document.getElementById("pCoins").value,
+    price: document.getElementById("pPrice").value,
+    bonus: document.getElementById("pBonus").value
+  });
+  loadAllData();
+}
 
 function renderGeneric() {
-  const items = DB.engagement.filter(e => e.Type === currentGenericCat);
-  document.getElementById('genTableBody').innerHTML = items.map(e => {
-    const parts = String(e.Content).split(" | ");
-    return `<tr><td>${e.ID}</td><td>${e.Type}</td><td>${parts[0] || ''}</td><td>${parts[1] || ''}</td><td><button class="btn btn-danger" onclick="delRow('Engagement','${e.ID}')">Del</button></td></tr>`;
-  }).join('');
+  const list = DB.modules.filter(m => m.category === currentGenericCat);
+  document.getElementById("genTableBody").innerHTML = list.map(m => `
+    <tr>
+      <td>${m.id}</td><td>${m.category}</td><td><b>${m.title}</b></td><td>${m.details}</td>
+      <td><button class="btn" style="background:#ef4444;color:#fff;" onclick="delModule('${m.id}')">Delete</button></td>
+    </tr>`).join("") || `<tr><td colspan="5" style="text-align:center;color:#94a3b8;">No records yet</td></tr>`;
 }
 
-function renderAll() {
-  renderUsers();
-  document.getElementById('giftTableBody').innerHTML = DB.gifts.map(g => `<tr><td><img src="${g.IconURL}" class="thumb"></td><td>${g.Category}</td><td>${g.Name}</td><td>🪙 ${g.CoinValue}</td><td><button class="btn btn-primary" onclick="editGift('${g.GiftID}')">Edit</button> <button class="btn btn-danger" onclick="delRow('Gifts','${g.GiftID}')">Del</button></td></tr>`).join('');
-  document.getElementById('themeTableBody').innerHTML = DB.themes.map(t => `<tr><td><img src="${t.WallpaperURL}" class="thumb"></td><td>${t.Name}</td><td>🪙 ${t.CoinPrice}</td><td><button class="btn btn-danger" onclick="delRow('Themes','${t.ThemeID}')">Del</button></td></tr>`).join('');
-  document.getElementById('bannerTableBody').innerHTML = DB.banners.map(b => `<tr><td><img src="${b.ImageURL}" class="thumb" style="width:80px;"></td><td>${b.Title}</td><td>${b.ActionLink}</td><td><button class="btn btn-danger" onclick="delRow('Banners','${b.BannerID}')">Del</button></td></tr>`).join('');
-  document.getElementById('storeTableBody').innerHTML = DB.store.map(s => `<tr><td><img src="${s.ImageURL}" class="thumb"></td><td>${s.Type}</td><td>${s.Name}</td><td>🪙 ${s.CoinPrice}</td><td><button class="btn btn-danger" onclick="delRow('Store','${s.ItemID}')">Del</button></td></tr>`).join('');
-  document.getElementById('engTableBody').innerHTML = DB.engagement.map(e => `<tr><td>${e.Type}</td><td>${e.Content}</td><td><button class="btn btn-danger" onclick="delRow('Engagement','${e.ID}')">Del</button></td></tr>`).join('');
-  document.getElementById('planTableBody').innerHTML = DB.plans.map(p => `<tr><td>🪙 ${p.Coins}</td><td>₹${p.PriceINR}</td><td>+${p.BonusCoins}</td><td><button class="btn btn-danger" onclick="delRow('Plans','${p.PlanID}')">Del</button></td></tr>`).join('');
-  document.getElementById('setTableBody').innerHTML = DB.settings.map(s => `<tr><td>${s.Key}</td><td>${s.Value}</td><td><button class="btn btn-danger" onclick="delRow('Settings','${s.Key}')">Del</button></td></tr>`).join('');
+async function saveGeneric() {
+  await api("addModule", {
+    category: currentGenericCat,
+    title: document.getElementById("genTitle").value,
+    details: document.getElementById("genValue").value
+  });
+  loadAllData();
 }
 
-syncDB();
+async function delModule(id) {
+  if (!confirm("Delete this item?")) return;
+  await api("deleteModule", { id });
+  loadAllData();
+}
+
+/* =========================================================
+   3. SETTINGS (AdminUser, AdminPass, last_uid)
+   ========================================================= */
+function renderSettings() {
+  const entries = Object.entries(DB.settings || {});
+  document.getElementById("setTableBody").innerHTML = entries.map(([k, v]) => `
+    <tr>
+      <td><b>${k}</b></td><td>${v}</td>
+      <td><button class="btn btn-primary" onclick="document.getElementById('setKey').value='${k}';document.getElementById('setVal').value='${v}';">Edit</button></td>
+    </tr>`).join("");
+}
+
+async function saveSetting() {
+  const key = document.getElementById("setKey").value.trim();
+  const value = document.getElementById("setVal").value.trim();
+  if (!key) return alert("Enter Key");
+  await api("saveSetting", { key, value });
+  alert("Setting Saved!");
+  loadAllData();
+}
