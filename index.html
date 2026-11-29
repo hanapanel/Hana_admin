@@ -40,7 +40,7 @@
     <div class="menu-item" onclick="openSection('plans', '', this)">💎 Coin Plans</div>
     <div class="menu-item" onclick="openSection('generic', 'PlanHistory', this)">🕒 Plan History</div>
     <div class="menu-item" onclick="openSection('generic', 'UserRedeem', this)">💸 User Redeem</div>
-    <div class="menu-item" onclick="openSection('generic', 'CoinSeller', this)">💰 Coin Sellers</div>
+    <div class="menu-item" onclick="openSection('sellers', '', this)">💰 Coin Sellers</div>
 
     <div class="menu-label">6-Tab Gifts & Social</div>
     <div class="menu-item" onclick="openSection('gifts', '', this)">🎁 Gifts Manager</div>
@@ -115,7 +115,7 @@
         </div>
 
         <div class="balance-row">
-          <div class="menu-item" onclick="openSection('sellers', '', this)">💰 Coin Sellers</div>
+          <div class="balance-box"><div class="lbl">🪙 Gold Coins</div><div class="val" id="insGold">0</div></div>
           <div class="balance-box"><div class="lbl">💎 Diamonds</div><div class="val" id="insDiamond">0</div></div>
           <div class="balance-box"><div class="lbl">🌱 Silver Beans</div><div class="val" id="insBeans">0</div></div>
         </div>
@@ -282,30 +282,30 @@
         <tbody id="planTableBody"></tbody>
       </table>
     </div>
-<!-- COIN SELLERS (NEW SECTION) -->
-<div id="sellers" class="section panel-box">
-  <h3>💰 Official Coin Sellers</h3>
-  <div class="toolbar">
-    <input type="text" id="csName" placeholder="Seller Name">
-    <input type="text" id="csSid" placeholder="SID">
-    <input type="text" id="csCountry" placeholder="Country">
-    <input type="text" id="csWhatsapp" placeholder="WhatsApp">
-    <input type="number" id="csOrders" placeholder="30-Day Orders">
-    <input type="text" id="csImg" placeholder="Image URL">
-    <label class="file-input-label">📁 Choose DP<input type="file" id="csFile" accept="image/*"></label>
-    <div class="img-preview img-preview-wrap preview-icon" id="csPreview">Preview</div>
-    <button class="btn btn-primary" onclick="saveSeller()">+ Add Seller</button>
-  </div>
-  <table>
-    <thead>
-      <tr>
-        <th>DP</th><th>Name</th><th>SID</th><th>Country</th><th>WhatsApp</th><th>Orders</th><th>Action</th>
-      </tr>
-    </thead>
-    <tbody id="sellerTableBody"></tbody>
-  </table>
-</div>
 
+    <!-- COIN SELLERS -->
+    <div id="sellers" class="section panel-box">
+      <h3>💰 Official Coin Sellers</h3>
+      <div class="toolbar">
+        <input type="text" id="csName" placeholder="Seller Name">
+        <input type="text" id="csSid" placeholder="SID">
+        <input type="text" id="csCountry" placeholder="Country">
+        <input type="text" id="csWhatsapp" placeholder="WhatsApp">
+        <input type="number" id="csOrders" placeholder="30-Day Orders">
+        <input type="text" id="csImg" placeholder="Image URL">
+        <label class="file-input-label">📁 Choose DP<input type="file" id="csFile" accept="image/*"></label>
+        <div class="img-preview img-preview-wrap preview-icon" id="csPreview">Preview</div>
+        <button class="btn btn-primary" onclick="saveSeller()">+ Add Seller</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>DP</th><th>Name</th><th>SID</th><th>Country</th><th>WhatsApp</th><th>Orders</th><th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="sellerTableBody"></tbody>
+      </table>
+    </div>
 
     <!-- GENERIC -->
     <div id="generic" class="section panel-box">

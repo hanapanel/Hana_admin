@@ -1,4 +1,4 @@
-const API_URL = "https://script.google.com/macros/s/AKfycbxuqa0JiCIHvyApYfjLawb2_XLL87URx8rQXNmfE3dFEybZJx7BkOdeJNjnXDRgPfy6Qw/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbyouRf6YwyQBzrFYdKu6Gua6aBLVccpkNLX_yDVTCpIFQJkqUD6VDwVgGY_0DSIoJI/exec";
 
 let DB = { users: [], modules: [], logs: [], settings: {} };
 let currentUserFilter = "all";
@@ -6,17 +6,17 @@ let currentGenericCat = "CoinSeller";
 let inspectedUser = null;
 
 /* =========================================================
-   API HELPER — auto POST when payload > 1800 chars
+   API HELPER — CORS-safe POST when payload > 1500 chars
    ========================================================= */
 async function api(action, params = {}) {
   const payload = { action, ...params };
   const qs = new URLSearchParams(payload).toString();
 
-  if (qs.length > 1800) {
+  if (qs.length > 1500) {
     const res = await fetch(API_URL, {
       method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: qs
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
     });
     return await res.json();
   }
@@ -197,7 +197,7 @@ async function loadAllData() {
     renderStore();
     renderEngagement();
     renderPlans();
-    renderSellers(); // <-- ADDED
+    renderSellers();
     renderGeneric();
     renderSettings();
   } catch (e) {
@@ -205,8 +205,8 @@ async function loadAllData() {
   }
 }
 
-function refreshAll() {
-  loadAllData();
+async function refreshAll() {
+  await loadAllData();
   alert("Data synced from server ✅");
 }
 
@@ -278,7 +278,7 @@ async function removeUser(uid) {
 }
 
 /* =========================================================
-   INSTANT USER INSPECTOR
+   INSTANT USER INSPECTOR (LIVE BACKEND SYNCED)
    ========================================================= */
 function searchInspector() {
   const q = document.getElementById("inspectSearch").value.trim();
@@ -313,7 +313,7 @@ function inspectUser(uid) {
 
   document.getElementById("insGold").textContent = "🪙 " + Number(u.coins || 0).toLocaleString();
   document.getElementById("insDiamond").textContent = "💎 " + Number(u.diamonds || 0).toLocaleString();
-  document.getElementById("insBeans").textContent = "🌱 " + Number(u.beans || 0).toLocaleString();
+  document.getElementById("insBeans").textContent = "🌱 " + Number(u.silverBeans || 0).toLocaleString();
 
   card.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
@@ -323,60 +323,67 @@ async function insAddCoins() {
   const amt = prompt("Add/Deduct Gold Coins (e.g. 5000 or -1000):");
   if (!amt || isNaN(Number(amt))) return;
   await api("updateCoins", { uid: inspectedUser.uid, amount: amt });
-  loadAllData(); setTimeout(() => inspectUser(inspectedUser.uid), 500);
+  await loadAllData();
+  inspectUser(inspectedUser.uid);
 }
 
 async function insDiamonds() {
   if (!inspectedUser) return;
-  const amt = prompt("Add/Deduct Diamonds (e.g. 100 or -50):");
+  const amt = prompt("Add/Deduct Diamonds (e.g. 500 or -100):");
   if (!amt || isNaN(Number(amt))) return;
-  await api("saveSetting", { key: "diamonds_" + inspectedUser.uid, value: amt });
-  alert("Diamond update sent (configure backend action 'updateDiamonds' if needed)");
+  await api("updateDiamonds", { uid: inspectedUser.uid, amount: amt });
+  await loadAllData();
+  inspectUser(inspectedUser.uid);
 }
 
 async function insBeans() {
   if (!inspectedUser) return;
   const amt = prompt("Add/Deduct Silver Beans (S):");
   if (!amt || isNaN(Number(amt))) return;
-  await api("saveSetting", { key: "beans_" + inspectedUser.uid, value: amt });
-  alert("Beans update sent (configure backend action 'updateBeans' if needed)");
+  await api("updateBeans", { uid: inspectedUser.uid, amount: amt });
+  await loadAllData();
+  inspectUser(inspectedUser.uid);
 }
 
 async function insResetDP() {
-  if (!inspectedUser) return;
-  if (!confirm("Reset DP to default avatar?")) return;
-  await api("saveSetting", { key: "image_" + inspectedUser.uid, value: "" });
-  alert("DP reset requested");
+  if (!inspectedUser || !confirm("Reset DP to default avatar?")) return;
+  await api("updateProfile", { uid: inspectedUser.uid, image: "" });
+  await loadAllData();
+  inspectUser(inspectedUser.uid);
 }
 
 async function insEditName() {
   if (!inspectedUser) return;
-  const newName = prompt("Enter new name:", "User_" + inspectedUser.uid);
+  const newName = prompt("Enter new name:", inspectedUser.name);
   if (!newName) return;
-  await api("saveSetting", { key: "name_" + inspectedUser.uid, value: newName });
-  alert("Name update requested");
+  await api("updateProfile", { uid: inspectedUser.uid, name: newName });
+  await loadAllData();
+  inspectUser(inspectedUser.uid);
 }
 
 async function insSetSvip() {
   if (!inspectedUser) return;
-  const tier = prompt("Set SVIP Tier (0-9):", "1");
+  const tier = prompt("Set SVIP Tier (0-9):", inspectedUser.svip || "1");
   if (tier === null || isNaN(Number(tier))) return;
-  await api("saveSetting", { key: "svip_" + inspectedUser.uid, value: tier });
-  alert("SVIP tier set to " + tier);
+  await api("syncSvip", { uid: inspectedUser.uid, forceSvipLevel: tier });
+  await loadAllData();
+  inspectUser(inspectedUser.uid);
 }
 
 async function insToggleBan() {
   if (!inspectedUser) return;
   const next = inspectedUser.status === "Active" ? "Banned" : "Active";
   await api("updateUserStatus", { uid: inspectedUser.uid, status: next });
-  loadAllData(); setTimeout(() => inspectUser(inspectedUser.uid), 500);
+  await loadAllData();
+  inspectUser(inspectedUser.uid);
 }
 
 async function insToggleBlacklist() {
   if (!inspectedUser) return;
   const next = inspectedUser.status === "Blacklist" ? "Active" : "Blacklist";
   await api("updateUserStatus", { uid: inspectedUser.uid, status: next });
-  loadAllData(); setTimeout(() => inspectUser(inspectedUser.uid), 500);
+  await loadAllData();
+  inspectUser(inspectedUser.uid);
 }
 
 /* =========================================================
@@ -480,7 +487,7 @@ async function saveStore() {
 }
 
 /* =========================================================
-   COIN SELLERS (FIXED & ADDED)
+   COIN SELLERS
    ========================================================= */
 function renderSellers() {
   const list = DB.modules.filter(m => m.category === "CoinSeller");
@@ -488,7 +495,6 @@ function renderSellers() {
   if (!tb) return;
 
   tb.innerHTML = list.map(m => {
-    // Details split karke country aur whatsapp nikalna
     const detailsParts = (m.details || "").split("|");
     const country = detailsParts[0] ? detailsParts[0].trim() : "-";
     const whatsapp = detailsParts[1] ? detailsParts[1].trim() : "-";
