@@ -44,7 +44,6 @@ function compressImage(file, maxWidth, targetRatio, quality = 0.82) {
         let data = canvas.toDataURL("image/webp", q);
         if (!data.startsWith("data:image/webp")) data = canvas.toDataURL("image/jpeg", q);
 
-        // step down until < 44000 chars
         while (data.length > 44000 && q > 0.3) {
           q -= 0.08;
           data = canvas.toDataURL("image/webp", q);
@@ -60,14 +59,12 @@ function compressImage(file, maxWidth, targetRatio, quality = 0.82) {
   });
 }
 
-/* Generic attach handler: file input -> compress -> fill URL field + preview */
 function attachImagePicker(fileInputId, urlInputId, previewId, maxWidth) {
   const fi = document.getElementById(fileInputId);
   const ui = document.getElementById(urlInputId);
   const pv = document.getElementById(previewId);
   if (!fi) return;
 
-  // preview on URL change
   if (ui && pv) {
     ui.addEventListener("input", () => {
       const v = ui.value.trim();
@@ -97,7 +94,6 @@ window.addEventListener("DOMContentLoaded", () => {
     document.getElementById("loginOverlay").style.display = "none";
     loadAllData();
   }
-  // wire all image pickers after DOM ready
   attachImagePicker("bFile", "bImg", "bPreview", 850);
   attachImagePicker("tFile", "tImg", "tPreview", 480);
   attachImagePicker("gFile", "gIcon", "gPreview", 220);
@@ -163,6 +159,8 @@ function openSection(secId, filter, el) {
     renderEngagement();
   } else if (secId === "plans") {
     renderPlans();
+  } else if (secId === "sellers") {
+    renderSellers();
   } else if (secId === "generic") {
     currentGenericCat = filter || "CoinSeller";
     document.getElementById("genHeading").textContent = currentGenericCat + " Manager";
@@ -199,6 +197,7 @@ async function loadAllData() {
     renderStore();
     renderEngagement();
     renderPlans();
+    renderSellers(); // <-- ADDED
     renderGeneric();
     renderSettings();
   } catch (e) {
@@ -379,6 +378,7 @@ async function insToggleBlacklist() {
   await api("updateUserStatus", { uid: inspectedUser.uid, status: next });
   loadAllData(); setTimeout(() => inspectUser(inspectedUser.uid), 500);
 }
+
 /* =========================================================
    GIFTS
    ========================================================= */
@@ -480,8 +480,32 @@ async function saveStore() {
 }
 
 /* =========================================================
-   COIN SELLERS
+   COIN SELLERS (FIXED & ADDED)
    ========================================================= */
+function renderSellers() {
+  const list = DB.modules.filter(m => m.category === "CoinSeller");
+  const tb = document.getElementById("sellerTableBody");
+  if (!tb) return;
+
+  tb.innerHTML = list.map(m => {
+    // Details split karke country aur whatsapp nikalna
+    const detailsParts = (m.details || "").split("|");
+    const country = detailsParts[0] ? detailsParts[0].trim() : "-";
+    const whatsapp = detailsParts[1] ? detailsParts[1].trim() : "-";
+
+    return `
+    <tr>
+      <td><img src="${m.mediaUrl || 'https://ui-avatars.com/api/?name=Seller'}" style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #FFD700;"></td>
+      <td><b>${m.title || '-'}</b></td>
+      <td>${m.subCategory || '-'}</td>
+      <td>${country}</td>
+      <td>${whatsapp}</td>
+      <td>${m.price || '0'}</td>
+      <td><button class="btn btn-danger" onclick="delModule('${m.id}')">Delete</button></td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="7" style="text-align:center;color:#7a8f88;">No sellers found</td></tr>`;
+}
+
 async function saveSeller() {
   await api("addModule", {
     category: "CoinSeller",
