@@ -56,9 +56,13 @@
     <div class="menu-item" onclick="openSection('generic', 'Post', this)">📝 Posts</div>
 
     <div class="menu-label">SVIP & Wardrobe</div>
+    <div class="menu-item" onclick="openSection('svip', '', this)">👑 SVIP 1–9 Manager</div>
     <div class="menu-item" onclick="openSection('store', 'EntryEffect', this)">🚗 Entry Effects</div>
     <div class="menu-item" onclick="openSection('store', 'AvatarFrame', this)">⭕ Avatar Frames</div>
     <div class="menu-item" onclick="openSection('store', 'ChatBubble', this)">💬 Chat Bubbles</div>
+    <div class="menu-item" onclick="openSection('store', 'ColourfulName', this)">🌈 Colourful Names</div>
+    <div class="menu-item" onclick="openSection('store', 'TagBadge', this)">🏷️ Tags & Badges</div>
+    <div class="menu-item" onclick="openSection('store', 'ProfileCard', this)">🪪 Profile Cards</div>
     <div class="menu-item" onclick="openSection('store', 'HonorBadge', this)">🏅 Honor Badges</div>
 
     <div class="menu-label">Games & System</div>
@@ -94,7 +98,7 @@
     <div class="inspector-card">
       <h3 style="margin-top:0; color:#fff;">🔍 Instant User ID Inspector & Moderation Console</h3>
       <div class="toolbar" style="margin-bottom:16px;">
-        <input type="text" id="inspectSearch" placeholder="Enter User ID (1000120) or Name" style="flex:1; min-width:200px;">
+        <input type="text" id="inspectSearch" placeholder="Enter User ID (1000120), Name, Country, IP or Model" style="flex:1; min-width:200px;">
         <button class="btn btn-primary" onclick="searchInspector()">🔍 Search ID</button>
       </div>
 
@@ -111,6 +115,12 @@
               <span class="pill pill-id" id="insWealth">Wealth Lv.1</span>
               <span class="pill pill-id" id="insCharm">Charm Lv.1</span>
             </div>
+            <div class="inspector-meta" style="margin-top:8px;">
+              <span class="pill pill-black" id="insPhoneModel">📱 Model: —</span>
+              <span class="pill pill-black" id="insIpAddr">🌐 IP: —</span>
+              <span class="pill pill-black" id="insAuthType">🔐 Account: —</span>
+              <span class="pill pill-black" id="insCountry">🌍 Country: —</span>
+            </div>
           </div>
         </div>
 
@@ -121,8 +131,10 @@
         </div>
 
         <div class="action-grid">
-          <button class="btn btn-emerald" onclick="insAddCoins()">➕ Add Coins</button>
-          <button class="btn btn-emerald" onclick="insDiamonds()">💎 ± Diamonds</button>
+          <button class="btn btn-emerald" onclick="insAdjustCoins('add')">➕ Add Coins</button>
+          <button class="btn btn-danger" onclick="insAdjustCoins('deduct')">➖ Deduct Coins</button>
+          <button class="btn btn-emerald" onclick="insAdjustDiamonds('add')">➕ Add Diamonds</button>
+          <button class="btn btn-danger" onclick="insAdjustDiamonds('deduct')">➖ Deduct Diamonds</button>
           <button class="btn btn-emerald" onclick="insBeans()">🌱 ± Beans</button>
           <button class="btn btn-emerald" onclick="insResetDP()">🔄 Reset DP</button>
           <button class="btn btn-emerald" onclick="insEditName()">✏️ Edit Name</button>
@@ -136,7 +148,7 @@
     <!-- USERS -->
     <div id="users" class="section active panel-box">
       <div class="toolbar">
-        <input type="text" id="userSearch" placeholder="Search Name, ID..." onkeyup="renderUsers()">
+        <input type="text" id="userSearch" placeholder="Search Name, ID, Country, IP, Model..." onkeyup="renderUsers()">
         <select id="filterGender" onchange="renderUsers()">
           <option value="">Gender: All</option><option value="Male">Male</option><option value="Female">Female</option>
         </select>
@@ -149,8 +161,60 @@
         <button class="btn btn-primary" onclick="addNewUserPrompt()">+ Add User</button>
       </div>
       <table>
-        <thead><tr><th>Image</th><th>Name</th><th>Unique ID</th><th>Gender</th><th>Coins</th><th>Level</th><th>Status</th><th>Actions</th></tr></thead>
+        <thead>
+          <tr>
+            <th>Image</th><th>Name</th><th>Unique ID</th><th>Country / Auth</th><th>Device / IP</th><th>Coins / Gems</th><th>Status</th><th>Actions</th>
+          </tr>
+        </thead>
         <tbody id="userTableBody"></tbody>
+      </table>
+    </div>
+
+    <!-- SVIP 1-9 MASTER MANAGER -->
+    <div id="svip" class="section panel-box">
+      <h3>👑 SVIP 1–9 Rates, Perks & Store Control</h3>
+      <p style="font-size:12px; color:#7a8f88; margin-top:0;">
+        Har SVIP tier (SVIP1–SVIP9) ka rate badlein aur Avatar Frame, Colourful Name, Tag/Badge, Profile Card, Text Bubble ya Entry Ride add/rate-change/delete karein.
+      </p>
+
+      <div class="toolbar">
+        <select id="svipTierSelect">
+          <option value="SVIP1">SVIP1</option><option value="SVIP2">SVIP2</option><option value="SVIP3">SVIP3</option>
+          <option value="SVIP4">SVIP4</option><option value="SVIP5">SVIP5</option><option value="SVIP6">SVIP6</option>
+          <option value="SVIP7">SVIP7</option><option value="SVIP8">SVIP8</option><option value="SVIP9">SVIP9</option>
+        </select>
+        <select id="svipPerkType">
+          <option value="AvatarFrame">Avatar Frame</option>
+          <option value="ColourfulName">Colourful Name</option>
+          <option value="TagBadge">Tag / Badge</option>
+          <option value="ProfileCard">Profile Card</option>
+          <option value="TextBubble">Text Bubble</option>
+          <option value="EntryRide">Entry Ride</option>
+        </select>
+        <input type="text" id="svipPerkName" placeholder="Perk / Item Name">
+        <input type="number" id="svipPerkPrice" placeholder="Rate / Coins">
+        <input type="number" id="svipPerkDays" placeholder="Days (e.g. 30)">
+        <input type="color" id="svipNameColor" value="#FF6B00" title="Colourful Name Hex">
+        <input type="text" id="svipPerkImg" placeholder="Icon/Frame URL">
+        <label class="file-input-label">📁 Choose Asset<input type="file" id="svipFile" accept="image/*"></label>
+        <div class="img-preview img-preview-wrap preview-icon" id="svipPreview">Preview</div>
+        <button class="btn btn-primary" onclick="saveSvipItem()">+ Add SVIP Item</button>
+      </div>
+
+      <h4 style="color:#00F59B; margin:16px 0 8px;">SVIP1 – SVIP9 Tier Rates</h4>
+      <table>
+        <thead>
+          <tr><th>Tier</th><th>Current Rate</th><th>Perks / Items</th><th>Action</th></tr>
+        </thead>
+        <tbody id="svipRateTableBody"></tbody>
+      </table>
+
+      <h4 style="color:#F5C542; margin:20px 0 8px;">SVIP Perks & Items List</h4>
+      <table>
+        <thead>
+          <tr><th>Icon</th><th>Tier</th><th>Type</th><th>Name</th><th>Color / Days</th><th>Rate</th><th>Status</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="svipItemsTableBody"></tbody>
       </table>
     </div>
 
@@ -231,6 +295,9 @@
           <option value="EntryEffect">Entry Effect</option>
           <option value="AvatarFrame">Avatar Frame</option>
           <option value="ChatBubble">Chat Bubble</option>
+          <option value="ColourfulName">Colourful Name</option>
+          <option value="TagBadge">Tag / Badge</option>
+          <option value="ProfileCard">Profile Card</option>
           <option value="MicWave">Mic Wave</option>
           <option value="RoomEffect">Room Effect</option>
           <option value="HonorBadge">Honor Badge</option>

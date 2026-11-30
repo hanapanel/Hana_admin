@@ -11,6 +11,18 @@ let currentGenericCat = "CoinSeller";
 let inspectedUser = null;
 let realtimeBound = false;
 
+const DEFAULT_SVIP_RATES = {
+  SVIP1: 5000,
+  SVIP2: 15000,
+  SVIP3: 40000,
+  SVIP4: 100000,
+  SVIP5: 250000,
+  SVIP6: 600000,
+  SVIP7: 1500000,
+  SVIP8: 4000000,
+  SVIP9: 10000000
+};
+
 /* =========================================================
    HELPERS: SAFE JSON PARSE & ROW MAPPERS
    ========================================================= */
@@ -24,7 +36,27 @@ function parseMeta(str) {
   }
 }
 
+function detectAuthProvider(r) {
+  const raw = String(
+    r.auth_provider || r.login_type || r.register_type || r.provider || r.email || r.phone || ""
+  ).trim();
+  const low = raw.toLowerCase();
+  if (low.includes("gmail") || low.includes("google") || raw.includes("@")) {
+    return r.email ? `Gmail (${r.email})` : "Gmail";
+  }
+  if (low.includes("phone") || low.includes("mobile") || low.includes("sms") || /^\+?\d{7,15}$/.test(raw)) {
+    return r.phone ? `Phone (${r.phone})` : "Phone Number";
+  }
+  return raw || "Phone Number";
+}
+
 function mapUserRow(r) {
+  const extra = parseMeta(r.metadata || r.device_info || "");
+  const phoneModel = r.device_model || r.phone_model || r.model || extra.device_model || extra.phone_model || "Unknown Device";
+  const ipAddress = r.ip_address || r.last_ip || r.ip || extra.ip_address || extra.ip || "0.0.0.0";
+  const country = r.country || r.region || extra.country || "India";
+  const authMethod = detectAuthProvider(r);
+
   return {
     uid: Number(r.user_id),
     user_id: Number(r.user_id),
@@ -41,6 +73,10 @@ function mapUserRow(r) {
     level: Number(r.wealth_level || 1),
     familyId: r.family_id || null,
     wornBadges: Array.isArray(r.worn_badges) ? r.worn_badges : [],
+    deviceModel: phoneModel,
+    ipAddress: ipAddress,
+    authMethod: authMethod,
+    country: country,
     is_banned: Boolean(r.is_banned),
     status: r.is_banned ? "Banned" : "Active",
     userType: "Real",
@@ -80,6 +116,9 @@ function mapContentRow(row) {
       id: row.id,
       category: cat,
       subCategory: meta.subCategory || "",
+      tier: meta.tier || "",
+      nameColor: meta.nameColor || "",
+      duration: meta.duration || "",
       title: row.title || "",
       mediaUrl: row.image_url || "",
       price: meta.price || "0",
@@ -92,6 +131,9 @@ function mapContentRow(row) {
     id: row.id,
     category: t || "Other",
     subCategory: meta.subCategory || "",
+    tier: meta.tier || "",
+    nameColor: meta.nameColor || "",
+    duration: meta.duration || "",
     title: row.title || "",
     mediaUrl: row.image_url || "",
     price: meta.price || "0",
@@ -175,6 +217,7 @@ window.addEventListener("DOMContentLoaded", () => {
   attachImagePicker("tFile", "tImg", "tPreview", 480);
   attachImagePicker("gFile", "gIcon", "gPreview", 220);
   attachImagePicker("sFile", "sImg", "sPreview", 220);
+  attachImagePicker("svipFile", "svipPerkImg", "svipPreview", 220);
   attachImagePicker("csFile", "csImg", "csPreview", 220);
 });
 
@@ -238,6 +281,8 @@ function openSection(secId, filter, el) {
   if (secId === "users") {
     currentUserFilter = filter || "all";
     renderUsers();
+  } else if (secId === "svip") {
+    renderSvipManager();
   } else if (secId === "gifts") {
     renderGifts();
   } else if (secId === "themes") {
@@ -324,6 +369,7 @@ async function loadAllData() {
     document.getElementById("statActive").textContent = activeCount;
 
     renderUsers();
+    renderSvipManager();
     renderGifts();
     renderThemes();
     renderBanners();
@@ -364,7 +410,10 @@ function renderUsers() {
     if (currentUserFilter === "Blacklist" && !u.is_banned) return false;
     if (g && u.gender !== g) return false;
     if (st && u.status !== st) return false;
-    if (q && !String(u.name).toLowerCase().includes(q) && !String(u.uid).includes(q)) return false;
+    if (q) {
+      const hay = `${u.name} ${u.uid} ${u.country} ${u.deviceModel} ${u.ipAddress} ${u.authMethod}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
     return true;
   });
 
@@ -375,11 +424,11 @@ function renderUsers() {
   tb.innerHTML = list.map(u => `
     <tr>
       <td><img src="${u.image || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(u.name)}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid rgba(0,245,155,0.5);"></td>
-      <td><b>${u.name}</b><br><small style="color:#7a8f88;">SVIP ${u.svip}</small></td>
+      <td><b>${u.name}</b><br><small style="color:#7a8f88;">SVIP ${u.svip} • ${u.gender || 'Male'}</small></td>
       <td><b>${u.uid}</b></td>
-      <td>${u.gender || 'Male'}</td>
-      <td>🪙 ${Number(u.coins || 0).toLocaleString()}</td>
-      <td>Lv.${u.level || 1}</td>
+      <td>${u.country}<br><small style="color:#7a8f88;">${u.authMethod}</small></td>
+      <td><small>${u.deviceModel}<br>IP: ${u.ipAddress}</small></td>
+      <td>🪙 ${Number(u.coins || 0).toLocaleString()}<br><small style="color:#38BDF8;">💎 ${Number(u.diamonds || 0).toLocaleString()}</small></td>
       <td><span style="color:${!u.is_banned ? '#00F59B' : '#FF3B3B'};font-weight:bold;">${u.status}</span></td>
       <td>
         <button class="btn btn-emerald" onclick="inspectUser('${u.uid}')">🔍 Inspect</button>
@@ -395,6 +444,9 @@ async function addNewUserPrompt() {
   if (!name) return;
   const gender = prompt("Gender (Male / Female):", "Male") || "Male";
   const coins = Number(prompt("Starting Coins:", "5000") || "5000");
+  const country = prompt("Country:", "India") || "India";
+  const authMethod = prompt("Account Method (Phone Number / Gmail):", "Phone Number") || "Phone Number";
+  const deviceModel = prompt("Phone Model:", "Android Device") || "Android Device";
 
   const maxUid = DB.users.reduce((mx, u) => Math.max(mx, Number(u.uid || 0)), 1000120);
   const nextUid = maxUid + 1;
@@ -411,7 +463,8 @@ async function addNewUserPrompt() {
     wealth_level: 1,
     charm_level: 1,
     worn_badges: [],
-    is_banned: false
+    is_banned: false,
+    metadata: JSON.stringify({ country, auth_provider: authMethod, device_model: deviceModel })
   }]);
 
   if (error) return alert("Create user failed: " + error.message);
@@ -440,11 +493,11 @@ async function removeUser(uid) {
 }
 
 /* =========================================================
-   INSTANT USER ID INSPECTOR (DIRECT SUPABASE QUERY)
+   INSTANT USER ID INSPECTOR & BALANCE CONTROL
    ========================================================= */
 async function searchInspector() {
   const q = document.getElementById("inspectSearch").value.trim();
-  if (!q) return alert("Enter User ID or Name");
+  if (!q) return alert("Enter User ID, Name, Country, IP or Phone Model");
 
   if (/^\d+$/.test(q)) {
     const { data, error } = await sb
@@ -452,13 +505,19 @@ async function searchInspector() {
       .select("*")
       .eq("user_id", Number(q))
       .single();
-    if (error || !data) return alert("User ID not found in Supabase");
-    renderInspectorCard(mapUserRow(data));
-    return;
+    if (!error && data) {
+      renderInspectorCard(mapUserRow(data));
+      return;
+    }
   }
 
-  let u = DB.users.find(x => String(x.name).toLowerCase() === q.toLowerCase());
-  if (!u) u = DB.users.find(x => String(x.name).toLowerCase().includes(q.toLowerCase()));
+  const low = q.toLowerCase();
+  let u = DB.users.find(x => String(x.name).toLowerCase() === low || String(x.uid) === q);
+  if (!u) {
+    u = DB.users.find(x =>
+      `${x.name} ${x.uid} ${x.country} ${x.deviceModel} ${x.ipAddress} ${x.authMethod}`.toLowerCase().includes(low)
+    );
+  }
   if (!u) return alert("User not found");
   inspectUser(u.uid);
 }
@@ -492,6 +551,11 @@ function renderInspectorCard(u) {
   document.getElementById("insWealth").textContent = "Wealth Lv." + (u.wealthLevel || 1);
   document.getElementById("insCharm").textContent = "Charm Lv." + (u.charmLevel || 1);
 
+  document.getElementById("insPhoneModel").textContent = "📱 Model: " + (u.deviceModel || "Unknown");
+  document.getElementById("insIpAddr").textContent = "🌐 IP: " + (u.ipAddress || "0.0.0.0");
+  document.getElementById("insAuthType").textContent = "🔐 Account: " + (u.authMethod || "Phone Number");
+  document.getElementById("insCountry").textContent = "🌍 Country: " + (u.country || "India");
+
   document.getElementById("insGold").textContent = "🪙 " + Number(u.coins || 0).toLocaleString();
   document.getElementById("insDiamond").textContent = "💎 " + Number(u.diamonds || 0).toLocaleString();
   document.getElementById("insBeans").textContent = "🌱 " + Number(u.silverBeans || 0).toLocaleString();
@@ -510,25 +574,31 @@ async function updateInspectedFields(patch) {
   await inspectUser(inspectedUser.uid);
 }
 
-async function insAddCoins() {
+async function insAdjustCoins(mode = "add") {
   if (!inspectedUser) return;
-  const amt = prompt("Add/Deduct Gold Coins (e.g. 5000 or -1000):");
-  if (amt === null || amt.trim() === "" || isNaN(Number(amt))) return;
-  const next = Math.max(0, Number(inspectedUser.coins || 0) + Number(amt));
+  const label = mode === "deduct" ? "Enter Coins to DEDUCT (ghatane ke liye):" : "Enter Coins to ADD (badhane ke liye):";
+  const raw = prompt(label, "1000");
+  if (raw === null || raw.trim() === "" || isNaN(Number(raw))) return;
+  const amt = Math.abs(Number(raw));
+  const cur = Number(inspectedUser.coins || 0);
+  const next = mode === "deduct" ? Math.max(0, cur - amt) : cur + amt;
   await updateInspectedFields({ coins: next });
 }
 
-async function insDiamonds() {
+async function insAdjustDiamonds(mode = "add") {
   if (!inspectedUser) return;
-  const amt = prompt("Add/Deduct Diamonds (e.g. 500 or -100):");
-  if (amt === null || amt.trim() === "" || isNaN(Number(amt))) return;
-  const next = Math.max(0, Number(inspectedUser.diamonds || 0) + Number(amt));
+  const label = mode === "deduct" ? "Enter Diamonds to DEDUCT (ghatane ke liye):" : "Enter Diamonds to ADD (badhane ke liye):";
+  const raw = prompt(label, "500");
+  if (raw === null || raw.trim() === "" || isNaN(Number(raw))) return;
+  const amt = Math.abs(Number(raw));
+  const cur = Number(inspectedUser.diamonds || 0);
+  const next = mode === "deduct" ? Math.max(0, cur - amt) : cur + amt;
   await updateInspectedFields({ diamonds: next });
 }
 
 async function insBeans() {
   if (!inspectedUser) return;
-  const amt = prompt("Add/Deduct Silver Beans (S):");
+  const amt = prompt("Add/Deduct Silver Beans (e.g. 500 or -200):");
   if (amt === null || amt.trim() === "" || isNaN(Number(amt))) return;
   const next = Math.max(0, Number(inspectedUser.silverBeans || 0) + Number(amt));
   await updateInspectedFields({ silver_beans: next });
@@ -567,8 +637,20 @@ async function insToggleBlacklist() {
 /* =========================================================
    ADMIN CONTENT CRUD HELPERS (admin_content table)
    ========================================================= */
-async function insertModuleRow(category, { title = "", mediaUrl = "", subCategory = "", price = "0", bonus = "0", details = "" }) {
-  const meta = JSON.stringify({ subCategory, price, bonus, details });
+async function insertModuleRow(category, payload = {}) {
+  const {
+    title = "",
+    mediaUrl = "",
+    subCategory = "",
+    tier = "",
+    nameColor = "",
+    duration = "",
+    price = "0",
+    bonus = "0",
+    details = ""
+  } = payload;
+
+  const meta = JSON.stringify({ subCategory, tier, nameColor, duration, price, bonus, details });
   const { error } = await sb.from("admin_content").insert([{
     type: "module:" + category,
     title,
@@ -577,6 +659,32 @@ async function insertModuleRow(category, { title = "", mediaUrl = "", subCategor
     is_active: true
   }]);
   if (error) return alert("Save failed: " + error.message);
+  loadAllData();
+}
+
+async function updateModulePrice(id, currentPrice) {
+  const nextPrice = prompt("Enter New Rate / Coin Price:", String(currentPrice || "0"));
+  if (nextPrice === null || nextPrice.trim() === "" || isNaN(Number(nextPrice))) return;
+
+  const item = DB.modules.find(m => String(m.id) === String(id));
+  if (!item) return;
+
+  const updatedMeta = JSON.stringify({
+    subCategory: item.subCategory || "",
+    tier: item.tier || "",
+    nameColor: item.nameColor || "",
+    duration: item.duration || "",
+    price: String(Math.max(0, Number(nextPrice))),
+    bonus: item.bonus || "0",
+    details: item.details || ""
+  });
+
+  const { error } = await sb
+    .from("admin_content")
+    .update({ action_link: updatedMeta })
+    .eq("id", id);
+
+  if (error) return alert("Rate update failed: " + error.message);
   loadAllData();
 }
 
@@ -597,6 +705,115 @@ async function delModule(id) {
 }
 
 /* =========================================================
+   SVIP 1-9 FULL CONTROL & STORE
+   ========================================================= */
+function getSvipRate(tierKey) {
+  const settingVal = DB.settings["SVIP_RATE_" + tierKey];
+  if (settingVal !== undefined && settingVal !== "" && !isNaN(Number(settingVal))) {
+    return Number(settingVal);
+  }
+  return DEFAULT_SVIP_RATES[tierKey] || 0;
+}
+
+async function updateSvipTierRate(tierKey) {
+  const cur = getSvipRate(tierKey);
+  const next = prompt(`Enter new rate (Coins) for ${tierKey}:`, String(cur));
+  if (next === null || next.trim() === "" || isNaN(Number(next))) return;
+  const cleanVal = String(Math.max(0, Number(next)));
+  const key = "SVIP_RATE_" + tierKey;
+
+  await sb.from("admin_content").delete().eq("type", "setting").eq("title", key);
+  const { error } = await sb.from("admin_content").insert([{
+    type: "setting",
+    title: key,
+    image_url: "",
+    action_link: cleanVal,
+    is_active: true
+  }]);
+  if (error) return alert("SVIP rate update failed: " + error.message);
+  loadAllData();
+}
+
+async function saveSvipItem() {
+  const tier = document.getElementById("svipTierSelect").value;
+  const perkType = document.getElementById("svipPerkType").value;
+  const title = document.getElementById("svipPerkName").value.trim();
+  const price = document.getElementById("svipPerkPrice").value.trim() || String(getSvipRate(tier));
+  const duration = document.getElementById("svipPerkDays").value.trim() || "30";
+  const nameColor = document.getElementById("svipNameColor").value.trim() || "#FF6B00";
+  const mediaUrl = document.getElementById("svipPerkImg").value.trim();
+
+  if (!title) return alert("Enter SVIP Perk / Item Name");
+
+  await insertModuleRow("SvipPerk", {
+    title,
+    tier,
+    subCategory: perkType,
+    nameColor,
+    duration,
+    price,
+    mediaUrl,
+    details: `${tier} • ${perkType} • ${duration}d`
+  });
+
+  if (["AvatarFrame", "ChatBubble", "ColourfulName", "TagBadge", "ProfileCard", "EntryRide"].includes(perkType)) {
+    await insertModuleRow("Store", {
+      title: `[${tier}] ${title}`,
+      subCategory: perkType,
+      nameColor,
+      duration,
+      price,
+      mediaUrl,
+      details: duration
+    });
+  }
+}
+
+function renderSvipManager() {
+  const rateTb = document.getElementById("svipRateTableBody");
+  const itemsTb = document.getElementById("svipItemsTableBody");
+  if (!rateTb || !itemsTb) return;
+
+  const perks = DB.modules.filter(m => m.category === "SvipPerk");
+
+  rateTb.innerHTML = Object.keys(DEFAULT_SVIP_RATES).map(tierKey => {
+    const rate = getSvipRate(tierKey);
+    const tierPerks = perks.filter(p => p.tier === tierKey).map(p => `${p.subCategory}: ${p.title}`);
+    return `
+      <tr>
+        <td><b>${tierKey}</b></td>
+        <td>🪙 ${rate.toLocaleString()}</td>
+        <td>${tierPerks.length ? tierPerks.join(", ") : "Avatar Frame, Colourful Name, Tag, Profile Card, Text Bubble"}</td>
+        <td><button class="btn btn-primary" onclick="updateSvipTierRate('${tierKey}')">✏️ Change Rate</button></td>
+      </tr>
+    `;
+  }).join("");
+
+  itemsTb.innerHTML = perks.map(m => {
+    const colorBadge = m.subCategory === "ColourfulName" && m.nameColor
+      ? `<span style="color:${m.nameColor};font-weight:bold;">${m.nameColor}</span>`
+      : `${m.duration || 30} Days`;
+
+    return `
+      <tr>
+        <td><img src="${m.mediaUrl || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(m.subCategory || 'SVIP')}" style="width:36px;height:36px;object-fit:contain;border-radius:6px;"></td>
+        <td><b>${m.tier || 'SVIP1'}</b></td>
+        <td>${m.subCategory || 'Perk'}</td>
+        <td><b style="color:${m.subCategory === 'ColourfulName' ? (m.nameColor || '#00F59B') : '#fff'};">${m.title}</b></td>
+        <td>${colorBadge}</td>
+        <td>🪙 ${Number(m.price || 0).toLocaleString()}</td>
+        <td><span style="color:${m.is_active ? '#00F59B' : '#FF3B3B'};">${m.is_active ? 'Active' : 'Paused'}</span></td>
+        <td>
+          <button class="btn btn-emerald" onclick="updateModulePrice(${m.id}, '${m.price || 0}')">💲 Rate</button>
+          <button class="btn btn-warn" onclick="toggleContentActive(${m.id}, ${m.is_active})">${m.is_active ? 'Pause' : 'Enable'}</button>
+          <button class="btn btn-danger" onclick="delModule(${m.id})">Del</button>
+        </td>
+      </tr>
+    `;
+  }).join("") || `<tr><td colspan="8" style="text-align:center;color:#7a8f88;">No SVIP perks added yet</td></tr>`;
+}
+
+/* =========================================================
    GIFTS
    ========================================================= */
 function renderGifts() {
@@ -606,7 +823,10 @@ function renderGifts() {
       <td><img src="${m.mediaUrl}" style="width:34px;height:34px;object-fit:contain;border-radius:6px;"></td>
       <td>${m.subCategory || '-'}</td><td><b>${m.title}</b></td>
       <td>🪙 ${m.price}</td><td>${m.details || '-'}</td>
-      <td><button class="btn btn-danger" onclick="delModule(${m.id})">Delete</button></td>
+      <td>
+        <button class="btn btn-emerald" onclick="updateModulePrice(${m.id}, '${m.price || 0}')">Rate</button>
+        <button class="btn btn-danger" onclick="delModule(${m.id})">Delete</button>
+      </td>
     </tr>`).join("");
 }
 
@@ -630,7 +850,10 @@ function renderThemes() {
       <td><img src="${m.mediaUrl}" style="width:48px;height:64px;object-fit:cover;border-radius:6px;"></td>
       <td>${m.subCategory || '-'}</td>
       <td><b>${m.title}</b></td><td>🪙 ${m.price}</td>
-      <td><button class="btn btn-danger" onclick="delModule(${m.id})">Delete</button></td>
+      <td>
+        <button class="btn btn-emerald" onclick="updateModulePrice(${m.id}, '${m.price || 0}')">Rate</button>
+        <button class="btn btn-danger" onclick="delModule(${m.id})">Delete</button>
+      </td>
     </tr>`).join("");
 }
 
@@ -644,7 +867,7 @@ async function saveTheme() {
 }
 
 /* =========================================================
-   BANNERS (3.4:1 — Direct admin_content type='banner')
+   BANNERS
    ========================================================= */
 function renderBanners() {
   const list = DB.modules.filter(m => m.category === "Banner");
@@ -678,16 +901,21 @@ async function saveBanner() {
 }
 
 /* =========================================================
-   STORE (SVIP & Wardrobe)
+   STORE (Add / Remove / Change Rate)
    ========================================================= */
 function renderStore() {
   const list = DB.modules.filter(m => m.category === "Store");
   document.getElementById("storeTableBody").innerHTML = list.map(m => `
     <tr>
-      <td><img src="${m.mediaUrl}" style="width:36px;height:36px;object-fit:contain;border-radius:6px;"></td>
-      <td>${m.subCategory}</td><td><b>${m.title}</b></td><td>🪙 ${m.price}</td>
-      <td>${m.details || '-'}</td>
-      <td><button class="btn btn-danger" onclick="delModule(${m.id})">Delete</button></td>
+      <td><img src="${m.mediaUrl || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(m.title || 'Item')}" style="width:36px;height:36px;object-fit:contain;border-radius:6px;"></td>
+      <td>${m.subCategory}</td>
+      <td><b>${m.title}</b></td>
+      <td>🪙 ${Number(m.price || 0).toLocaleString()}</td>
+      <td>${m.details || m.duration || '-'} Days</td>
+      <td>
+        <button class="btn btn-emerald" onclick="updateModulePrice(${m.id}, '${m.price || 0}')">💲 Rate</button>
+        <button class="btn btn-danger" onclick="delModule(${m.id})">Delete</button>
+      </td>
     </tr>`).join("");
 }
 
@@ -696,6 +924,7 @@ async function saveStore() {
     subCategory: document.getElementById("sType").value,
     title: document.getElementById("sName").value,
     mediaUrl: document.getElementById("sImg").value,
+    duration: document.getElementById("sDuration").value,
     details: document.getElementById("sDuration").value,
     price: document.getElementById("sPrice").value
   });
@@ -738,7 +967,7 @@ async function saveSeller() {
 }
 
 /* =========================================================
-   ENGAGEMENT & BROADCAST (Direct type='broadcast' for Broadcasts)
+   ENGAGEMENT & BROADCAST
    ========================================================= */
 function renderEngagement() {
   const list = DB.modules.filter(m => m.category === "Engagement");
@@ -784,7 +1013,10 @@ function renderPlans() {
   document.getElementById("planTableBody").innerHTML = list.map(m => `
     <tr>
       <td>🪙 ${m.title}</td><td>₹ ${m.price}</td><td>+${m.bonus || 0}</td>
-      <td><button class="btn btn-danger" onclick="delModule(${m.id})">Delete</button></td>
+      <td>
+        <button class="btn btn-emerald" onclick="updateModulePrice(${m.id}, '${m.price || 0}')">Rate</button>
+        <button class="btn btn-danger" onclick="delModule(${m.id})">Delete</button>
+      </td>
     </tr>`).join("");
 }
 
@@ -816,7 +1048,7 @@ async function saveGeneric() {
 }
 
 /* =========================================================
-   SETTINGS (Stored in admin_content with type='setting')
+   SETTINGS
    ========================================================= */
 function renderSettings() {
   const entries = Object.entries(DB.settings || {});
@@ -832,7 +1064,6 @@ async function saveSetting() {
   const value = document.getElementById("setVal").value.trim();
   if (!key) return alert("Enter Key");
 
-  // Delete existing key if present, then insert updated setting
   await sb.from("admin_content").delete().eq("type", "setting").eq("title", key);
   const { error } = await sb.from("admin_content").insert([{
     type: "setting",

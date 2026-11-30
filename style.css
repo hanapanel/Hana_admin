@@ -170,6 +170,12 @@ input, select, textarea {
   color: #fff; padding: 9px 13px; border-radius: 8px; font-size: 13px;
   outline: none; transition: border 0.2s;
 }
+input[type="color"] {
+  width: 44px;
+  height: 36px;
+  padding: 2px;
+  cursor: pointer;
+}
 input:focus, select:focus, textarea:focus {
   border-color: var(--emerald);
   box-shadow: 0 0 0 3px rgba(0,245,155,0.12);
@@ -237,7 +243,7 @@ img.thumb { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; ba
 .pill-id { background: rgba(245,197,66,0.15); color: #F5C542; border: 1px solid rgba(245,197,66,0.4); }
 .pill-active { background: rgba(0,245,155,0.15); color: var(--emerald); border: 1px solid rgba(0,245,155,0.4); }
 .pill-banned { background: rgba(255,59,59,0.15); color: var(--danger); border: 1px solid rgba(255,59,59,0.5); }
-.pill-black { background: rgba(148,163,184,0.15); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.4); }
+.pill-black { background: rgba(15, 23, 42, 0.85); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.35); }
 .pill-svip { background: linear-gradient(90deg,#FF8A00,#F5C542); color: #120B00; }
 
 .balance-row {
@@ -253,7 +259,7 @@ img.thumb { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; ba
 .balance-box .val { font-size: 17px; font-weight: 800; color: var(--emerald); margin-top: 4px; }
 
 .action-grid {
-  display: grid; grid-template-columns: repeat(auto-fit,minmax(130px,1fr));
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(140px,1fr));
   gap: 8px;
 }
 .action-grid .btn {
